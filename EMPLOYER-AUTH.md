@@ -13,3 +13,19 @@ This branch adds an isolated email/password account page. It does not import dem
 An empty config fails closed: the page shows that employer sign-in is not yet enabled and no account data is submitted. The browser SDK URL is pinned and checked with Subresource Integrity. See the [Supabase Auth API docs](https://supabase.com/docs/reference/javascript/auth-signinwithpassword).
 
 Before production, add password recovery, decide how employers are verified, and enforce access to real marketplace data on the server. Stripe and other payments are intentionally out of scope.
+
+## Integration check with a real local Auth server
+
+For isolated verification, the page also accepts its exact same origin as the
+Supabase URL when served over HTTP on `127.0.0.1`. Serve the preview files and
+proxy `/auth/v1/` to a local GoTrue instance on that one origin. Keep the
+preview, PostgreSQL, and SMTP sink bound to loopback. This does not allow an
+insecure or localhost Auth endpoint on the published site.
+
+Verified against Supabase Auth v2.199.0 and local PostgreSQL in Chromium:
+registration through the mobile Profile entry, rejection before email
+confirmation, actual confirmation mail captured by a local SMTP inbox, opening
+the confirmation link in a clean browser context, the same account signing in
+from independent mobile-sized and desktop browser profiles, session restoration
+on reload, and local sign-out without disturbing the other session. No external
+mail, live project, or published site was used.

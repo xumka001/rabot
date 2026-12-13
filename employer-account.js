@@ -107,7 +107,8 @@ async function start() {
     const response = await fetch('./employer-auth-config.json', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
     if (!response.ok) throw new Error('Config unavailable');
     const config = await response.json();
-    if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.supabaseUrl || '') ||
+    const loopback = location.hostname === '127.0.0.1' && location.protocol === 'http:' && config.supabaseUrl === location.origin;
+    if ((!loopback && !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.supabaseUrl || '')) ||
         !/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.publishableKey || '')) {
       tell(11); return;
     }
