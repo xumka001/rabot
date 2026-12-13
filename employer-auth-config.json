@@ -1,5 +1,5 @@
 {
   "supabaseUrl": "https://vlnrtuaivmenasjtvbht.supabase.co",
   "publishableKey": "sb_publishable_ize0bacFbFTxT484CAuYtA_auz6i8MF",
-  "recoveryEnabled": false
+  "recoveryEnabled": true
 }
