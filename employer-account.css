@@ -24,3 +24,5 @@ button:disabled{opacity:.68;cursor:wait}
 #identity{font-weight:700;color:#edf4fc}
 
 .workspace-link{display:flex;align-items:center;justify-content:center;min-height:46px;color:#f4f8ff;text-decoration:none;font-weight:650;border:1px solid #789fca;border-radius:9px;padding:9px 12px;margin:0 0 7px}.workspace-link:hover{background:#376894}
+
+.recovery-link{color:#b4d8ff;min-height:44px;display:flex;align-items:center;justify-content:center;text-underline-offset:3px;font-size:14px}.recovery-link:hover{color:#eaf4ff}#request,#change{margin-bottom:10px}

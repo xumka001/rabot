@@ -70,6 +70,7 @@ function input(label,name,{type='text',value='',max=140,min,maxNumber,wide=false
  return '<label'+(wide?' class="wide"':'')+'>'+esc(label)+'<input name="'+esc(name)+'" type="'+type+'" value="'+esc(value)+'" maxlength="'+max+'" required'+(min!=null?' min="'+min+'"':'')+(maxNumber!=null?' max="'+maxNumber+'"':'')+(type==='number'?' step="1" inputmode="numeric"':'')+(placeholder?' placeholder="'+esc(placeholder)+'"':'')+'></label>';
 }
 function errorCopy(e){
+ if(e?.message==='RH_VACANCY_FULL')return ({ru:'Все места по этой вакансии уже заняты.',pl:'Wszystkie miejsca w tej ofercie są już zajęte.',uk:'Усі місця за цією вакансією вже зайняті.',ro:'Toate locurile pentru această ofertă sunt ocupate.',en:'All openings for this vacancy have been filled.'})[lang];
  return e?.code==='23505'?T.duplicate:T.failure;
 }
 function sdk(){
