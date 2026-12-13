@@ -13,3 +13,7 @@ Open `index.html` in a browser. No installation required.
 - RU, PL, UK, RO, EN interface
 
 All records are browser-local demo data. No real authentication, financial transfers or shared backend. Use fictional test data only. Production payments require legal and security review.
+
+## Employer sign-in preview
+
+See [setup and test instructions](EMPLOYER-AUTH.md) for the separate employer account. A fresh checkout leaves this feature unconfigured and does not connect the demo to a backend.

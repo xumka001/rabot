@@ -1,0 +1,24 @@
+:root{color-scheme:dark;font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111b26;color:#edf4fc}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh}
+main{width:min(100%,520px);margin:auto;padding:clamp(20px,7vw,72px) 16px}
+.brand{color:#c6ddf7;font-weight:750;text-decoration:none;display:inline-flex;align-items:center;min-height:44px;margin-bottom:12px}
+.brand:hover{text-decoration:underline}
+.card{background:#1b2a39;border:1px solid #40576d;border-radius:16px;padding:clamp(16px,5vw,32px)}
+h1{font-size:clamp(24px,6vw,32px);line-height:1.2;margin:0 0 10px}
+p{margin:0 0 16px;color:#cad9e8;overflow-wrap:anywhere}
+#status:empty{display:none}
+#status:not(:empty){border-left:3px solid #9dbfe5;background:#23384d;padding:9px 12px}
+#status[data-error="true"]{border-color:#ffaba4;color:#ffd2ce}
+form{display:grid;gap:8px}
+input,button{width:100%;min-width:0;min-height:46px;font:inherit;border:1px solid #66819c;border-radius:9px;padding:9px 12px}
+input{background:#13202c;color:#edf4fc;margin-bottom:8px}
+button{color:#f4f8ff;cursor:pointer;font-weight:650}
+button:disabled{opacity:.68;cursor:wait}
+.primary{background:#2e5988;border-color:#789fca}
+.primary:not(:disabled):hover{background:#376894}
+.secondary{background:transparent}
+.secondary:not(:disabled):hover{background:#253c51}
+:focus-visible{outline:2px solid #b2d8ff;outline-offset:3px}
+#identity{font-weight:700;color:#edf4fc}
