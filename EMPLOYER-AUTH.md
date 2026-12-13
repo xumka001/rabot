@@ -29,3 +29,11 @@ the confirmation link in a clean browser context, the same account signing in
 from independent mobile-sized and desktop browser profiles, session restoration
 on reload, and local sign-out without disturbing the other session. No external
 mail, live project, or published site was used.
+
+## Hosted preview acceptance checklist
+
+- Keep the preview isolated from the deployed site and use a dedicated Supabase project with no real candidate records. Only the publishable key belongs in frontend config.
+- Verify that the preview URL is reachable over HTTPS before testing on a phone. Set the Supabase Site URL and allow the precise confirmation paths for the preview; do not copy production redirects.
+- Enable email confirmation. For the built-in mailer, use a test recipient already on the Supabase organization team. To test delivery to a regular non-team address, configure a dedicated SMTP sender first. See the [Supabase SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp).
+- Create one test account. Verify actual delivery, confirm the link on the preview, and sign in from a second browser. Verify that sign-out closes only the current session.
+- Do not interpret a successful local SMTP or team-only test as proof that production email works. Keep production unchanged and record which hosted checks passed.
