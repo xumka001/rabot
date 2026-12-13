@@ -16,4 +16,4 @@ All records are browser-local demo data. No real authentication, financial trans
 
 ## Employer sign-in preview
 
-See [setup and test instructions](EMPLOYER-AUTH.md) for the separate employer account. A fresh checkout leaves this feature unconfigured and does not connect the demo to a backend.
+See [setup and test instructions](EMPLOYER-AUTH.md) for the separate employer account. This preview branch targets a dedicated test Auth project. The demo remains browser-local; this configuration is not for deployment to the production site.

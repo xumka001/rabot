@@ -37,3 +37,11 @@ mail, live project, or published site was used.
 - Enable email confirmation. For the built-in mailer, use a test recipient already on the Supabase organization team. To test delivery to a regular non-team address, configure a dedicated SMTP sender first. See the [Supabase SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp).
 - Create one test account. Verify actual delivery, confirm the link on the preview, and sign in from a second browser. Verify that sign-out closes only the current session.
 - Do not interpret a successful local SMTP or team-only test as proof that production email works. Keep production unchanged and record which hosted checks passed.
+
+### RecruitHub Test
+
+The preview branch uses the dedicated **RecruitHub Test** hosted project. The
+committed key is the frontend publishable key, not a database or service secret.
+The hosted Auth settings endpoint verified that email registration and required
+email confirmation are enabled. Keep the branch separate from production;
+hosted mailbox delivery must still be verified before rollout.
