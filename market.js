@@ -44,6 +44,20 @@ const langParam=new URLSearchParams(location.search).get('lang');
 const preferred=navigator.language.split('-')[0];
 const lang=Object.hasOwn(L,langParam)?langParam:Object.hasOwn(L,preferred)?preferred:'en';
 const T=L[lang], $=id=>document.getElementById(id);
+const ownerWords={
+ ru:['Все вакансии','Только твои вакансии, включая черновики.','Каталог опубликованных вакансий всех работодателей.','У тебя пока нет вакансий.','Админка'],
+ pl:['Wszystkie oferty','Tylko twoje oferty, także szkice.','Opublikowane oferty wszystkich pracodawców.','Nie masz jeszcze ofert.','Administracja'],
+ en:['All vacancies','Only your own vacancies, including drafts.','Published vacancies from all employers.','You don’t have vacancies yet.','Admin'],
+ uk:['Усі вакансії','Лише твої вакансії, зокрема чернетки.','Опубліковані вакансії всіх роботодавців.','Ти ще не маєш вакансій.','Керування'],
+ ro:['Toate ofertele','Doar ofertele tale, inclusiv ciornele.','Oferte publicate de toți angajatorii.','Nu ai încă oferte.','Administrare']
+}[lang];
+const employerWords={
+ ru:['Подключить компанию','Компания не подключена','На проверке','Проверена','Нужно исправить','Данные компании','Название компании','NIP компании','Укажи название и 10 цифр польского NIP. Не вводи паспорт или IBAN.','Отправить на проверку','Публикация доступна после проверки компании. Черновики можно сохранять уже сейчас.','Проверь NIP: нужны 10 цифр.','Юридическое название из реестра'],
+ pl:['Dodaj firmę','Brak firmy','W weryfikacji','Zweryfikowana','Do poprawy','Dane firmy','Nazwa firmy','NIP firmy','Podaj nazwę i 10 cyfr polskiego NIP. Nie wpisuj paszportu ani IBAN.','Wyślij do weryfikacji','Publikacja po weryfikacji firmy. Szkice można zapisywać już teraz.','Sprawdź NIP: potrzeba 10 cyfr.','Nazwa prawna z rejestru'],
+ en:['Connect company','Company not connected','In review','Verified','Needs correction','Company details','Legal name','Company NIP','Enter the legal name and 10-digit Polish NIP. Do not enter passport details or an IBAN.','Submit for review','Publish after verification. Drafts are available now.','Check the NIP: it needs 10 digits.','Registered company name'],
+ uk:['Підключити компанію','Компанію не підключено','На перевірці','Перевірено','Потрібні виправлення','Дані компанії','Назва компанії','NIP компанії','Вкажи назву і 10 цифр польського NIP. Не вводь паспорт чи IBAN.','Надіслати на перевірку','Публікація після перевірки компанії. Чернетки доступні зараз.','Перевір NIP: потрібно 10 цифр.','Юридична назва з реєстру'],
+ ro:['Conectează compania','Companie neconectată','În verificare','Verificată','Necesită corectare','Datele companiei','Denumirea legală','NIP-ul companiei','Introdu denumirea și cele 10 cifre ale NIP-ului polonez. Nu introduce pașaportul sau IBAN-ul.','Trimite la verificare','Poți publica după verificare. Ciornele sunt deja disponibile.','Verifică NIP-ul: trebuie să aibă 10 cifre.','Denumirea legală din registru']
+}[lang];
 document.documentElement.lang=lang;
 document.title='RecruitHub · '+T.jobs;
 $('environment').textContent=T.environment;
@@ -54,7 +68,7 @@ const authUrl='./employer-account.html?lang='+encodeURIComponent(lang);
 const demoUrl=document.body.dataset.demoPath||'./index.html';
 const pageSize=24;
 let client,user,profile,tab='jobs',page=0,city='',busy=false,rows=[],favorites=new Set();
-let dialogAction,dialogInvoker;
+let dialogAction,dialogInvoker,company=null;
 const reward=new Intl.NumberFormat(lang,{style:'currency',currency:'PLN',maximumFractionDigits:0});
 const localDate=new Intl.DateTimeFormat(lang,{dateStyle:'short',timeStyle:'short'});
 
@@ -70,6 +84,8 @@ function input(label,name,{type='text',value='',max=140,min,maxNumber,wide=false
  return '<label'+(wide?' class="wide"':'')+'>'+esc(label)+'<input name="'+esc(name)+'" type="'+type+'" value="'+esc(value)+'" maxlength="'+max+'" required'+(min!=null?' min="'+min+'"':'')+(maxNumber!=null?' max="'+maxNumber+'"':'')+(type==='number'?' step="1" inputmode="numeric"':'')+(placeholder?' placeholder="'+esc(placeholder)+'"':'')+'></label>';
 }
 function errorCopy(e){
+ if(e?.message==='RH_EMPLOYER_NOT_VERIFIED'||e?.message==='RH_COMPANY_NAME_MISMATCH')return employerWords[10];
+ if(e?.message==='RH_INVALID_NIP')return employerWords[11];
  if(e?.message==='RH_VACANCY_FULL')return ({ru:'Все места по этой вакансии уже заняты.',pl:'Wszystkie miejsca w tej ofercie są już zajęte.',uk:'Усі місця за цією вакансією вже зайняті.',ro:'Toate locurile pentru această ofertă sunt ocupate.',en:'All openings for this vacancy have been filled.'})[lang];
  return e?.code==='23505'?T.duplicate:T.failure;
 }
@@ -89,8 +105,8 @@ async function loadClient(){
  const lib=await sdk();return lib.createClient(c.supabaseUrl,c.publishableKey,{auth:{storageKey:'recruithub-employer-auth',flowType:'implicit'}});
 }
 function showSignIn(){
- user=null;profile=null;rows=[];favorites.clear();if($('dialog').open)$('dialog').close();
- $('logout').hidden=true;$('app').innerHTML='<section class="panel onboard"><h1>'+esc(T.auth)+'</h1><div class="actions">'+makeLink(authUrl,T.signIn)+makeLink(demoUrl,T.preview,'link secondary')+'</div></section>';
+ user=null;profile=null;company=null;rows=[];favorites.clear();if($('dialog').open)$('dialog').close();
+ $('logout').hidden=true;if($('admin-link'))$('admin-link').hidden=true;$('app').innerHTML='<section class="panel onboard"><h1>'+esc(T.auth)+'</h1><div class="actions">'+makeLink(authUrl,T.signIn)+makeLink(demoUrl,T.preview,'link secondary')+'</div></section>';
 }
 function roleScreen(){
  $('app').innerHTML='<section class="panel onboard"><h1>'+esc(T.choose)+'</h1><p>'+esc(T.chooseHelp)+'</p><form id="role-form" class="form-grid">'+
@@ -105,13 +121,13 @@ function roleScreen(){
  });
 }
 function cardJob(j){
- const isEmployer=profile.role==='employer', canEdit=j.status!=='archived', saved=favorites.has(j.id);
+ const isEmployer=profile.role==='employer', canEdit=tab==='jobs'&&j.employer_id===user.id&&j.status!=='archived', saved=favorites.has(j.id);
  const options=isEmployer?(canEdit?button(T.edit,'edit',j.id)+
-   (j.status==='draft'?button(T.publish,'publish',j.id,'primary'):'')+button(T.archive,'archive',j.id):''):
+   (j.status==='draft'&&company?.verification_status==='verified'?button(T.publish,'publish',j.id,'primary'):'')+button(T.archive,'archive',j.id):''):
    button(T.propose,'refer',j.id,'primary')+button(saved?T.saved:T.favorite,'favorite',j.id,'secondary','aria-pressed="'+saved+'"');
  return '<article class="card"><div class="meta">'+esc(j.company)+' · '+esc(j.city)+(isEmployer?' <span class="badge">'+esc(T[j.status])+'</span>':'')+'</div>'+
  '<h3>'+esc(j.title)+'</h3><div class="meta"><span class="reward">'+esc(reward.format(j.reward_pln))+'</span><span>· '+esc(T.openings)+': '+esc(j.openings)+'</span><span>· '+esc(T.days)+': '+esc(j.payout_days)+'</span></div>'+
- '<details><summary>'+esc(T.detail)+'</summary><p class="description">'+esc(j.description)+'</p></details><div class="actions">'+options+'</div></article>';
+ '<details><summary>'+esc(T.detail)+'</summary><p class="description">'+esc(j.description)+'</p></details>'+(options?'<div class="actions">'+options+'</div>':'')+'</article>';
 }
 const stepLabels={accepted:'accept',rejected:'reject',working:'workingAction',hired:'hire',withdrawn:'withdraw'};
 function steps(r){
@@ -129,25 +145,28 @@ async function render(){
  if(!profile){roleScreen();return;}
  status(T.loading);
  let q;const recruiter=profile.role==='recruiter';
+ if(!recruiter){const data=must(await client.rpc('rh_employer_company'));company=Array.isArray(data)?data[0]??null:data;}
  if(tab==='referrals'){
    q=client.from('rh_referrals').select('id,job_id,job_title,candidate_name,candidate_email,status,created_at');
  }else{
    if(recruiter){
      favorites=new Set(must(await client.from('rh_favorites').select('job_id').order('created_at',{ascending:false}).limit(1000)).map(x=>x.job_id));
    }
-   q=client.from('rh_jobs').select('id,company,city,title,description,reward_pln,openings,payout_days,status,created_at');
-   if(recruiter)q=q.eq('status','published');
+   q=client.from('rh_jobs').select('id,employer_id,company,city,title,description,reward_pln,openings,payout_days,status,created_at');
+   if(recruiter||tab==='alljobs')q=q.eq('status','published');
+   else q=q.eq('employer_id',user.id);
    if(tab==='favorites')q=q.in('id',[...favorites].length?[...favorites]:['00000000-0000-0000-0000-000000000000']);
    if(city)q=q.ilike('city','%'+city.replace(/[\\%_*]/g,x=>'\\'+x)+'%');
  }
  const data=must(await range(q));rows=data.slice(0,pageSize);const more=data.length>pageSize;
- const tabs=[['jobs',recruiter?T.jobs:T.myJobs],['referrals',T.referrals],...(recruiter?[['favorites',T.favorites]]:[])];
+ const tabs=recruiter?[['jobs',T.jobs],['referrals',T.referrals],['favorites',T.favorites]]:[['jobs',T.myJobs],['alljobs',ownerWords[0]],['referrals',T.referrals]];
+ const scope=!recruiter&&tab!=='referrals'?'<p class="hint workspace-scope">'+esc(ownerWords[tab==='alljobs'?2:1])+'</p>':'';
  const filters=tab!=='referrals'?'<form class="filters" id="city-filter">'+input(T.cityFilter,'city',{max:60,value:city}).replace(' required','')+'<div class="actions" style="align-self:end">'+
  '<button class="secondary">'+esc(T.filter)+'</button>'+button(T.clear,'clear')+'</div></form>':'';
  $('app').innerHTML='<section class="intro panel"><div><p class="hint">'+esc(T[profile.role])+'</p><h1>'+esc(profile.display_name)+'</h1></div>'+
- (!recruiter?button(T.add,'add','','primary'):'')+'</section><nav class="tabs" aria-label="'+esc(T.jobs)+'">'+
- tabs.map(([k,label])=>button(label,'tab',k,'secondary','aria-current="'+(tab===k?'page':'false')+'"')).join('')+'</nav>'+filters+
- (rows.length?'<div class="grid">'+rows.map(tab==='referrals'?cardRef:cardJob).join('')+'</div>':'<p class="empty panel">'+esc(T.empty)+'</p>')+
+ (!recruiter?button(T.add,'add','','primary'):'')+'</section>'+(!recruiter?companyBanner():'')+'<nav class="tabs" aria-label="'+esc(T.jobs)+'">'+
+ tabs.map(([k,label])=>button(label,'tab',k,'secondary','aria-current="'+(tab===k?'page':'false')+'"')).join('')+'</nav>'+scope+filters+
+ (rows.length?'<div class="grid">'+rows.map(tab==='referrals'?cardRef:cardJob).join('')+'</div>':'<p class="empty panel">'+esc(!recruiter&&tab==='jobs'?ownerWords[3]:T.empty)+'</p>')+
  ((page||more)?'<div class="pager">'+(page?button(T.back,'previous'):'')+'<span>'+String(page+1)+'</span>'+(more?button(T.next,'next'):'')+'</div>':'');
  status('');
 }
@@ -158,14 +177,33 @@ function openDialog(title,controls,cb,submit=T.save){
  (cb?'<button type="submit" class="primary">'+esc(submit)+'</button>':'')+'</div></form>';
  dialogAction=cb;dialogInvoker=document.activeElement;$('dialog').showModal();
 }
+function companyBanner(){
+ const st=company?.verification_status, copy=employerWords[{pending:2,verified:3,rejected:4}[st]??1];
+ return '<section class="panel company-banner" aria-label="'+esc(employerWords[5])+'"><div><p class="meta"><span class="badge">'+esc(copy)+'</span></p><strong>'+esc(company?.company_name||employerWords[5])+'</strong>'+
+ (st!=='verified'?'<p class="hint">'+esc(company?.verification_note||employerWords[10])+'</p>':'')+'</div>'+
+ button(company?employerWords[5]:employerWords[0],'company','','secondary')+'</section>';
+}
+function editCompany(){
+ const form='<p class="hint wide">'+esc(employerWords[8])+'</p>'+
+ input(employerWords[6],'legal_name',{value:company?.company_name,max:120,wide:true,placeholder:employerWords[12]})+
+ '<label class="wide">'+esc(employerWords[7])+'<input name="nip" type="text" inputmode="numeric" autocomplete="off" maxlength="16" required value="'+esc(company?.company_nip||'')+'"></label>';
+ openDialog(employerWords[5],form,async d=>{
+  const raw=String(d.nip??'').trim();
+  if(!/^[0-9 -]+$/.test(raw)||raw.replace(/[^0-9]/g,'').length!==10)throw Error('RH_INVALID_NIP');
+  const data=must(await client.rpc('rh_submit_employer_company',{p_legal_name:d.legal_name.trim(),p_nip:raw.replace(/[^0-9]/g,'')}));
+  company=Array.isArray(data)?data[0]??null:data;
+ },employerWords[9]);
+}
 function editJob(j){
  const val=(k,fb='')=>j?.[k]??fb;
- const controls=input(T.company,'company',{value:val('company'),max:120})+input(T.city,'city',{value:val('city'),max:100})+
+ const verified=company?.verification_status==='verified';
+ const lockedCompany=j?.status==='published'?j.company:(company?.company_name||val('company'));
+ const controls='<label>'+esc(T.company)+'<input name="company" required readonly value="'+esc(lockedCompany)+'"></label>'+input(T.city,'city',{value:val('city'),max:100})+
  input(T.title,'title',{value:val('title'),wide:true})+input(T.reward,'reward_pln',{type:'number',min:1,maxNumber:100000,value:val('reward_pln')})+
  input(T.openings,'openings',{type:'number',min:1,maxNumber:1000,value:val('openings',1)})+
  '<label class="wide">'+esc(T.days)+'<select name="payout_days">'+[14,21,30].map(n=>'<option value="'+n+'"'+(n===val('payout_days',14)?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
  '<label class="wide">'+esc(T.description)+'<textarea required minlength="5" maxlength="4000" name="description">'+esc(val('description'))+'</textarea></label>'+
- (!j?'<label class="check wide"><input type="checkbox" name="publish"><span>'+esc(T.publish)+'</span></label>':'');
+ (!j&&verified?'<label class="check wide"><input type="checkbox" name="publish"><span>'+esc(T.publish)+'</span></label>':!j?'<p class="hint wide">'+esc(employerWords[10])+'</p>':'');
  openDialog(j?T.edit:T.add,controls,async d=>{
    const payload={};for(const k of ['company','city','title','description'])payload[k]=d[k].trim();
    for(const k of ['reward_pln','openings','payout_days'])payload[k]=Number(d[k]);
@@ -179,7 +217,7 @@ function refer(j){
  '<label class="check wide"><input type="checkbox" name="candidate_consent" required><span>'+esc(T.consent)+'</span></label>';
  openDialog(T.propose,fields,async d=>{must(await client.from('rh_referrals').insert({job_id:j.id,candidate_name:d.candidate_name.trim(),candidate_email:d.candidate_email.trim(),candidate_consent:d.candidate_consent==='on'}).select('id').single());tab='referrals';page=0;},T.send);
 }
-function setJobStatus(j,next){return client.from('rh_jobs').update({status:next}).eq('id',j.id).eq('status',j.status).select('id').single();}
+function setJobStatus(j,next){return client.from('rh_jobs').update(next==='published'?{status:next,company:company.company_name}:{status:next}).eq('id',j.id).eq('status',j.status).select('id').single();}
 async function handler(b){
  const {act,id,next}=b.dataset;
  if(act==='close'){$('dialog').close();return;}
@@ -190,11 +228,12 @@ async function handler(b){
    if(act==='tab'){tab=id;page=0;city='';await render();}
    if(act==='clear'){city='';page=0;await render();}
    if(act==='previous'||act==='next'){page+=act==='previous'?-1:1;await render();}
-   if(act==='add')editJob();
-   if(act==='edit'&&item)editJob(item);
+   if(act==='company'&&profile.role==='employer')editCompany();
+   if(act==='add'&&profile.role==='employer'){if(company)editJob();else editCompany();}
+   if(act==='edit'&&item?.employer_id===user.id&&tab==='jobs')editJob(item);
    if(act==='refer'&&item)refer(item);
-   if(act==='publish'&&item){must(await setJobStatus(item,'published'));await render();status(T.savedMessage);}
-   if(act==='archive'&&item)openDialog(T.archiveTitle,'<p class="wide">'+esc(T.archiveDetail)+'</p>',async()=>{must(await setJobStatus(item,'archived'));},T.archive);
+   if(act==='publish'&&item?.employer_id===user.id&&tab==='jobs'){must(await setJobStatus(item,'published'));await render();status(T.savedMessage);}
+   if(act==='archive'&&item?.employer_id===user.id&&tab==='jobs')openDialog(T.archiveTitle,'<p class="wide">'+esc(T.archiveDetail)+'</p>',async()=>{must(await setJobStatus(item,'archived'));},T.archive);
    if(act==='favorite'&&item){
      if(favorites.has(id))must(await client.from('rh_favorites').delete().eq('job_id',id));
      else must(await client.from('rh_favorites').insert({job_id:id}));
@@ -245,6 +284,12 @@ async function start(){
    user=must(await client.auth.getUser()).user;
    if(!user){showSignIn();status('');return;}
    $('logout').hidden=false;
+   // Hide navigation unless the dedicated backend check recognizes this session.
+   const navAdmin=$('admin-link');
+   if(navAdmin){
+     const access=await client.rpc('rh_admin_access');
+     if(!access.error&&access.data===true){navAdmin.href='./admin.html';navAdmin.textContent=ownerWords[4];navAdmin.hidden=false;}
+   }
    client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){showSignIn();status('');}});
    profile=must(await client.from('rh_profiles').select('id,role,display_name').eq('id',user.id).maybeSingle());
    status('');await render();

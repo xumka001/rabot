@@ -1,10 +1,17 @@
 begin;
 insert into auth.users(id,email) values
  ('205006a7-fce7-4369-b2d0-bec109ef1fa1','capacity-employer@example.test'),
- ('205006a7-fce7-4369-b2d0-bec109ef1fa2','capacity-recruiter@example.test');
+ ('205006a7-fce7-4369-b2d0-bec109ef1fa2','capacity-recruiter@example.test'),
+ ('205006a7-fce7-4369-b2d0-bec109ef1fa9','scope-admin-2050@example.test');
+insert into recruithub_admin.admins(user_id) values ('205006a7-fce7-4369-b2d0-bec109ef1fa9');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','205006a7-fce7-4369-b2d0-bec109ef1fa1',true);
 insert into public.rh_profiles(role,display_name) values ('employer','Capacity Employer');
+select public.rh_submit_employer_company('Test RecruitHub','1234563218');
+select set_config('request.jwt.claim.sub','205006a7-fce7-4369-b2d0-bec109ef1fa9',true);
+select public.rh_admin_set_employer_verification('205006a7-fce7-4369-b2d0-bec109ef1fa1', 'verified', 'Synthetic fixture verified',
+ (select (x->>'company_submission_id')::uuid from jsonb_array_elements(public.rh_admin_accounts(100,0)) x where x->>'account_id'='205006a7-fce7-4369-b2d0-bec109ef1fa1'));
+select set_config('request.jwt.claim.sub','205006a7-fce7-4369-b2d0-bec109ef1fa1',true);
 insert into public.rh_jobs(company,city,title,description,reward_pln,openings,status)
  values('Test RecruitHub','Poznań','Capacity test vacancy','One fictional position.',500,1,'published');
 select set_config('request.jwt.claim.sub','205006a7-fce7-4369-b2d0-bec109ef1fa2',true);

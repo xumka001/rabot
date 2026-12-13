@@ -1,0 +1,12 @@
+.preview-back{min-height:44px;display:inline-flex;align-items:center;color:#cde7ff;font-size:13px;font-weight:650}
+.admin-head{margin-bottom:12px}.admin-head p{margin-top:5px}
+.admin-card .actions{align-items:stretch}
+.admin-card .meta{gap:6px;align-items:flex-start}
+.admin-card code{font-size:12px;color:#b9c9dc;overflow-wrap:anywhere}
+.admin-card small{color:#bbcade;overflow-wrap:anywhere}
+.admin-value{font-size:18px;font-weight:720;color:#d9ecff}
+.admin-positive{color:#9fe0c0}.admin-negative{color:#ffb5ad}
+.admin-form li{margin-top:5px}
+.admin-status.verified,.admin-status.approved{background:#1b3d32;color:#b2ecd4}
+.admin-status.rejected{background:#502e33;color:#ffd2ce}
+.admin-card .admin-details{max-height:160px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#bcd1e6;margin:0;font:13px/1.45 system-ui}

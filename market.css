@@ -63,3 +63,7 @@ dialog[open]{display:flex;flex-direction:column}
 .card .actions .primary{background:#2164a7;border-color:#508abe}
 .card .actions .primary:hover{background:#2b74ba}
 @media(max-width:500px){.tabs button{padding-inline:7px}.card .actions .primary{flex:1}}
+
+.workspace-scope{margin:-3px 0 11px}.top .account-links{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}.top .account-links a{min-height:44px;display:inline-flex;align-items:center;padding:7px 9px;border-radius:8px;color:#cde7ff;text-underline-offset:3px;font-size:13px;font-weight:650}
+
+.company-banner{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.company-banner strong{display:block;margin:4px 0}.company-banner button{flex:none;max-width:46%}.company-banner .badge{font-size:12px}.company-banner .hint{font-size:12px}

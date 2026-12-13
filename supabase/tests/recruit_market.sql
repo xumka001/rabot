@@ -4,10 +4,17 @@ insert into auth.users(id,email) values
  ('806f14f1-0f97-4e90-87c5-fba45e912401','employer-one@example.test'),
  ('806f14f1-0f97-4e90-87c5-fba45e912402','employer-two@example.test'),
  ('806f14f1-0f97-4e90-87c5-fba45e912403','recruiter-one@example.test'),
- ('806f14f1-0f97-4e90-87c5-fba45e912404','recruiter-two@example.test');
+ ('806f14f1-0f97-4e90-87c5-fba45e912404','recruiter-two@example.test'),
+ ('806f14f1-0f97-4e90-87c5-fba45e912409','scope-admin-806f@example.test');
+insert into recruithub_admin.admins(user_id) values ('806f14f1-0f97-4e90-87c5-fba45e912409');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','806f14f1-0f97-4e90-87c5-fba45e912401',true);
 insert into public.rh_profiles(role,display_name) values ('employer','Employer A');
+select public.rh_submit_employer_company('Test Company','1234563218');
+select set_config('request.jwt.claim.sub','806f14f1-0f97-4e90-87c5-fba45e912409',true);
+select public.rh_admin_set_employer_verification('806f14f1-0f97-4e90-87c5-fba45e912401', 'verified', 'Synthetic fixture verified',
+ (select (x->>'company_submission_id')::uuid from jsonb_array_elements(public.rh_admin_accounts(100,0)) x where x->>'account_id'='806f14f1-0f97-4e90-87c5-fba45e912401'));
+select set_config('request.jwt.claim.sub','806f14f1-0f97-4e90-87c5-fba45e912401',true);
 insert into public.rh_jobs(company,city,title,description,reward_pln,openings,payout_days,status) values
  ('Test Company','Skwierzyna','Test published role','A fictional data set',600,5,21,'published'),
  ('Test Company','Skwierzyna','Test private draft','A fictional data set',400,2,14,'draft');
@@ -62,7 +69,11 @@ select set_config('request.jwt.claim.sub','806f14f1-0f97-4e90-87c5-fba45e912402'
 insert into public.rh_profiles(role,display_name) values ('employer','Employer B');
 do $$ begin
   if exists(select 1 from public.rh_referrals where candidate_email='candidate@example.test') then raise exception 'Other employer can read referral'; end if;
-  if exists(select 1 from public.rh_jobs where title='Test published role') then raise exception 'Other employer can read owned jobs'; end if;
+  if not exists(select 1 from public.rh_jobs where title='Test published role') then raise exception 'Other employer cannot see published catalog'; end if;
+  if exists(select 1 from public.rh_jobs where title='Test private draft') then raise exception 'Other employer can see draft'; end if;
+  if exists(select 1 from public.rh_jobs where title='Test published role' and employer_id=auth.uid()) then raise exception 'Other vacancy entered My vacancies'; end if;
+  update public.rh_jobs set title='Unauthorized edit' where title='Test published role';
+  if found then raise exception 'Other employer edited the published vacancy'; end if;
 end $$;
 
 select set_config('request.jwt.claim.sub','806f14f1-0f97-4e90-87c5-fba45e912401',true);
