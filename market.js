@@ -58,6 +58,21 @@ const employerWords={
  uk:['Підключити компанію','Компанію не підключено','На перевірці','Перевірено','Потрібні виправлення','Дані компанії','Назва компанії','NIP компанії','Вкажи назву і 10 цифр польського NIP. Не вводь паспорт чи IBAN.','Надіслати на перевірку','Публікація після перевірки компанії. Чернетки доступні зараз.','Перевір NIP: потрібно 10 цифр.','Юридична назва з реєстру'],
  ro:['Conectează compania','Companie neconectată','În verificare','Verificată','Necesită corectare','Datele companiei','Denumirea legală','NIP-ul companiei','Introdu denumirea și cele 10 cifre ale NIP-ului polonez. Nu introduce pașaportul sau IBAN-ul.','Trimite la verificare','Poți publica după verificare. Ciornele sunt deja disponibile.','Verifică NIP-ul: trebuie să aibă 10 cifre.','Denumirea legală din registru']
 }[lang];
+const nipWords={
+ ru:['В польском NIP должно быть ровно 10 цифр. Можно вводить с дефисами или пробелами.','В NIP 10 цифр, но контрольная цифра не сходится. Сверь номер с документами компании.','Укажи юридическое название компании (от 2 до 120 символов).'],
+ pl:['Polski NIP musi mieć dokładnie 10 cyfr. Możesz użyć spacji lub myślników.','NIP ma 10 cyfr, ale cyfra kontrolna się nie zgadza. Sprawdź numer w dokumentach firmy.','Podaj nazwę prawną firmy (od 2 do 120 znaków).'],
+ en:['A Polish NIP must contain exactly 10 digits. Spaces and hyphens are allowed.','The NIP has 10 digits, but the check digit is incorrect. Check your company documents.','Enter the legal company name (2 to 120 characters).'],
+ uk:['Польський NIP має містити рівно 10 цифр. Можна використовувати пробіли або дефіси.','NIP має 10 цифр, але контрольна цифра не збігається. Звір номер із документами компанії.','Вкажи юридичну назву компанії (від 2 до 120 символів).'],
+ ro:['Un NIP polonez trebuie să conțină exact 10 cifre. Poți folosi spații sau cratime.','NIP-ul are 10 cifre, dar cifra de control nu este corectă. Verifică numărul în documentele companiei.','Introdu denumirea juridică a firmei (între 2 și 120 de caractere).']
+}[lang];
+function normalizeCompanyNip(value){
+ const raw=String(value??'').trim();
+ const digits=raw.replace(/[\s-]/g,'');
+ if(!/^[0-9]{10}$/.test(digits))throw Error('RH_NIP_FORMAT');
+ const checksum=[6,5,7,2,3,4,5,6,7].reduce((sum,w,i)=>sum+w*Number(digits[i]),0)%11;
+ if(digits[0]==='0'||/^(\d)\1{9}$/.test(digits)||checksum!==Number(digits[9]))throw Error('RH_INVALID_NIP');
+ return digits;
+}
 document.documentElement.lang=lang;
 document.title='RecruitHub · '+T.jobs;
 $('environment').textContent=T.environment;
@@ -85,7 +100,9 @@ function input(label,name,{type='text',value='',max=140,min,maxNumber,wide=false
 }
 function errorCopy(e){
  if(e?.message==='RH_EMPLOYER_NOT_VERIFIED'||e?.message==='RH_COMPANY_NAME_MISMATCH')return employerWords[10];
- if(e?.message==='RH_INVALID_NIP')return employerWords[11];
+ if(e?.message==='RH_NIP_FORMAT')return nipWords[0];
+ if(e?.message==='RH_INVALID_NIP')return nipWords[1];
+ if(e?.message==='RH_INVALID_COMPANY')return nipWords[2];
  if(e?.message==='RH_VACANCY_FULL')return ({ru:'Все места по этой вакансии уже заняты.',pl:'Wszystkie miejsca w tej ofercie są już zajęte.',uk:'Усі місця за цією вакансією вже зайняті.',ro:'Toate locurile pentru această ofertă sunt ocupate.',en:'All openings for this vacancy have been filled.'})[lang];
  return e?.code==='23505'?T.duplicate:T.failure;
 }
@@ -188,16 +205,16 @@ function editCompany(){
  input(employerWords[6],'legal_name',{value:company?.company_name,max:120,wide:true,placeholder:employerWords[12]})+
  '<label class="wide">'+esc(employerWords[7])+'<input name="nip" type="text" inputmode="numeric" autocomplete="off" maxlength="16" required value="'+esc(company?.company_nip||'')+'"></label>';
  openDialog(employerWords[5],form,async d=>{
-  const raw=String(d.nip??'').trim();
-  if(!/^[0-9 -]+$/.test(raw)||raw.replace(/[^0-9]/g,'').length!==10)throw Error('RH_INVALID_NIP');
-  const data=must(await client.rpc('rh_submit_employer_company',{p_legal_name:d.legal_name.trim(),p_nip:raw.replace(/[^0-9]/g,'')}));
+  const legalName=d.legal_name.trim();
+  if(legalName.length<2||legalName.length>120)throw Error('RH_INVALID_COMPANY');
+  const data=must(await client.rpc('rh_submit_employer_company',{p_legal_name:legalName,p_nip:normalizeCompanyNip(d.nip)}));
   company=Array.isArray(data)?data[0]??null:data;
  },employerWords[9]);
 }
 function editJob(j){
  const val=(k,fb='')=>j?.[k]??fb;
  const verified=company?.verification_status==='verified';
- const lockedCompany=j?.status==='published'?j.company:(company?.company_name||val('company'));
+ const lockedCompany=j?.status==='published'?j.company:(company?.company_name||val('company',profile.display_name));
  const controls='<label>'+esc(T.company)+'<input name="company" required readonly value="'+esc(lockedCompany)+'"></label>'+input(T.city,'city',{value:val('city'),max:100})+
  input(T.title,'title',{value:val('title'),wide:true})+input(T.reward,'reward_pln',{type:'number',min:1,maxNumber:100000,value:val('reward_pln')})+
  input(T.openings,'openings',{type:'number',min:1,maxNumber:1000,value:val('openings',1)})+
@@ -229,7 +246,7 @@ async function handler(b){
    if(act==='clear'){city='';page=0;await render();}
    if(act==='previous'||act==='next'){page+=act==='previous'?-1:1;await render();}
    if(act==='company'&&profile.role==='employer')editCompany();
-   if(act==='add'&&profile.role==='employer'){if(company)editJob();else editCompany();}
+   if(act==='add'&&profile.role==='employer')editJob();
    if(act==='edit'&&item?.employer_id===user.id&&tab==='jobs')editJob(item);
    if(act==='refer'&&item)refer(item);
    if(act==='publish'&&item?.employer_id===user.id&&tab==='jobs'){must(await setJobStatus(item,'published'));await render();status(T.savedMessage);}
