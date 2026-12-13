@@ -8,7 +8,10 @@ ro: ['Cont de angajator','Intră în același cont de pe telefon și computer.',
 const chosen = new URLSearchParams(location.search).get('lang');
 const fromBrowser = navigator.language.split('-')[0];
 const lang = Object.hasOwn(copy, chosen) ? chosen : Object.hasOwn(copy, fromBrowser) ? fromBrowser : 'en';
-const msg = copy[lang];
+const msg = copy[lang].slice();
+const titles = {ru:'Аккаунт RecruitHub',pl:'Konto RecruitHub',en:'RecruitHub account',uk:'Обліковий запис RecruitHub',ro:'Cont RecruitHub'};
+const workspaceLabels = {ru:'Открыть кабинет',pl:'Otwórz panel',en:'Open workspace',uk:'Відкрити кабінет',ro:'Deschide panoul'};
+msg[0]=titles[lang];
 const $ = id => document.getElementById(id);
 const form = $('account-form'), account = $('account'), email = $('email'), password = $('password');
 const submit = $('submit'), toggle = $('switch'), signout = $('signout');
@@ -18,7 +21,9 @@ document.documentElement.lang = lang;
 document.title = 'RecruitHub · ' + msg[0];
 ['heading','description','email-label','password-label'].forEach((id, i) => { $(id).textContent = msg[i]; });
 signout.textContent = msg[6];
-$('account-note').textContent = msg[13];
+$('workspace-link').textContent=workspaceLabels[lang];
+$('workspace-link').href='./market.html?lang='+encodeURIComponent(lang);
+$('account-note').textContent = ({ru:'Открой кабинет, чтобы выбрать роль и работать с тестовой базой.',pl:'Otwórz panel, wybierz rolę i korzystaj z bazy testowej.',en:'Open the workspace to choose a role and use the test database.',uk:'Відкрий кабінет, обери роль і користуйся тестовою базою.',ro:'Deschide panoul, alege un rol și folosește baza de test.'})[lang];
 function tell(index, error = false) {
   $('status').textContent = index === null ? '' : msg[index];
   $('status').dataset.error = String(error);
