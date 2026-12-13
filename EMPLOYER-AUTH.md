@@ -44,4 +44,11 @@ The preview branch uses the dedicated **RecruitHub Test** hosted project. The
 committed key is the frontend publishable key, not a database or service secret.
 The hosted Auth settings endpoint verified that email registration and required
 email confirmation are enabled. Keep the branch separate from production;
-hosted mailbox delivery must still be verified before rollout.
+hosted delivery outside the organization must still be verified before rollout.
+
+Cloud test on 2026-12-13: the hosted project accepted a registration and
+delivered its confirmation message to one organization-member Gmail inbox.
+Opening that project's confirmation link marked the test email as confirmed,
+and two independent password sign-in calls returned authenticated sessions.
+This verifies the hosted Auth and its built-in sender for the team inbox, not
+production delivery to arbitrary addresses or a deployed public callback URL.
