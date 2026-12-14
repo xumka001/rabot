@@ -220,7 +220,7 @@ async function loadClient(){
 }
 function showSignIn(){
  user=null;profile=null;company=null;rows=[];favorites.clear();if($('dialog').open)$('dialog').close();
- $('logout').hidden=true;if(accountHome)accountHome.hidden=true;$('app').innerHTML='<section class="panel onboard"><h1>'+esc(T.auth)+'</h1><div class="actions">'+makeLink(authUrl,T.signIn)+makeLink(recruiterEntry?recruiterDemoUrl:demoUrl,recruiterEntry?dash.recruiterDemo:T.preview,'link secondary')+'</div></section>';
+ $('logout').hidden=true;$('app').classList.remove('recruiter-view');if(accountHome)accountHome.hidden=true;$('app').innerHTML='<section class="panel onboard"><h1>'+esc(T.auth)+'</h1><div class="actions">'+makeLink(authUrl,T.signIn)+makeLink(recruiterEntry?recruiterDemoUrl:demoUrl,recruiterEntry?dash.recruiterDemo:T.preview,'link secondary')+'</div></section>';
 }
 function roleScreen(){
  const choice=preferredRole?'<div class="wide onboarding-role"><strong>'+esc(T[preferredRole])+'</strong>'+makeLink(employerUrl,accountLabels[2],'link secondary')+
@@ -237,19 +237,34 @@ function roleScreen(){
    finally{busy=false;b.disabled=false;}
  });
 }
+const cardTerms=({
+ ru:['Мест','Выплата через','дн.','Например, Poznań'],
+ pl:['Miejsca','Wypłata za','dni','Np. Poznań'],
+ en:['Openings','Payout in','days','e.g. Poznań'],
+ uk:['Місць','Виплата через','дн.','Наприклад, Poznań'],
+ ro:['Locuri','Plată în','zile','De ex., Poznań']
+})[lang];
+function recruiterJob(j){
+ const saved=favorites.has(j.id),payout=feeParts(j.reward_pln);
+ const actions=isDemo?button(rw.previewApplication,'demo-candidate',j.id,'secondary','','referrals'):
+ button(T.propose,'refer',j.id,'primary','','referrals')+button(saved?T.saved:T.favorite,'favorite',j.id,'secondary','aria-pressed="'+saved+'"','favorites');
+ return '<article class="card recruiter-job"><div class="job-brand"><span class="job-icon">'+icon('jobs')+'</span><div><h3>'+esc(j.title)+'</h3><span class="job-company">'+esc(j.company)+' · '+esc(j.city)+'</span></div></div>'+
+ '<div class="job-facts"><span>'+esc(cardTerms[0])+': <strong>'+formatCount(j.openings)+'</strong></span><span>'+esc(cardTerms[1])+' <strong>'+formatCount(j.payout_days)+' '+esc(cardTerms[2])+'</strong></span></div>'+
+ '<div class="job-pay"><div class="job-net"><span>'+esc(rw.net)+'</span><strong>'+esc(money(payout.net))+'</strong></div>'+
+ '<div class="job-totals"><span>'+esc(rw.gross)+': <strong>'+esc(money(j.reward_pln))+'</strong></span><span>'+esc(rw.fee)+': <strong>'+esc('−'+money(payout.fee))+'</strong></span></div></div>'+
+ '<details><summary>'+esc(T.detail)+'</summary><p class="description">'+esc(j.description)+'</p></details><div class="actions">'+actions+'</div></article>';
+}
 function cardJob(j){
- const isEmployer=profile.role==='employer', canEdit=tab==='jobs'&&j.employer_id===user.id&&j.status!=='archived', saved=favorites.has(j.id);
- const stats=isEmployer&&tab==='jobs'?counts?.byJob.get(j.id):null;
- const payout=isEmployer?null:feeParts(j.reward_pln);
- const options=isEmployer?(tab==='jobs'?button(dash.showCandidates,'job-candidates',j.id,'secondary','','referrals')+
+ if(profile.role==='recruiter')return recruiterJob(j);
+ const canEdit=tab==='jobs'&&j.employer_id===user.id&&j.status!=='archived';
+ const stats=tab==='jobs'?counts?.byJob.get(j.id):null;
+ const options=tab==='jobs'?button(dash.showCandidates,'job-candidates',j.id,'secondary','','referrals')+
    (canEdit&&j.status==='draft'&&company?.verification_status==='verified'?button(T.publish,'publish',j.id,'primary','','publish'):'')+
    '<details class="job-menu"><summary><span aria-hidden="true">⋯</span> '+esc(moreActions[0])+'</summary><div class="job-menu-items">'+
    (canEdit?button(T.edit,'edit',j.id,'quiet','','edit'):'')+
-   button(moreActions[1],'duplicate',j.id,'quiet')+(canEdit?button(T.archive,'archive',j.id,'quiet'):'')+'</div></details>':''):
-   (isDemo?button(rw.previewApplication,'demo-candidate',j.id,'secondary','','referrals'):button(T.propose,'refer',j.id,'primary','','referrals')+button(saved?T.saved:T.favorite,'favorite',j.id,'secondary','aria-pressed="'+saved+'"'));
- return '<article class="card"><div class="meta">'+esc(j.company)+' · '+esc(j.city)+(isEmployer?' <span class="badge">'+esc(T[j.status])+'</span>':'')+'</div>'+
- '<h3>'+esc(j.title)+'</h3><div class="meta"><span class="reward">'+(payout?esc(rw.gross)+': ':'')+esc(money(j.reward_pln))+'</span><span>· '+esc(T.openings)+': '+esc(j.openings)+'</span><span>· '+esc(T.days)+': '+esc(j.payout_days)+'</span></div>'+
- (payout?'<div class="candidate-payout"><div><small>'+esc(rw.net)+'</small><strong>'+esc(money(payout.net))+'</strong></div><div><small>'+esc(rw.fee)+'</small><span>'+esc('−'+money(payout.fee))+'</span></div></div>':'')+
+   button(moreActions[1],'duplicate',j.id,'quiet')+(canEdit?button(T.archive,'archive',j.id,'quiet'):'')+'</div></details>':'';
+ return '<article class="card"><div class="meta">'+esc(j.company)+' · '+esc(j.city)+' <span class="badge">'+esc(T[j.status])+'</span>'+'</div>'+
+ '<h3>'+esc(j.title)+'</h3><div class="meta"><span class="reward">'+esc(money(j.reward_pln))+'</span><span>· '+esc(T.openings)+': '+esc(j.openings)+'</span><span>· '+esc(T.days)+': '+esc(j.payout_days)+'</span></div>'+
  (stats?'<div class="job-counts"><span>'+esc(dash.hiredLabel)+' <strong>'+formatCount(stats.hired)+' / '+formatCount(j.openings)+'</strong></span><span class="'+(stats.submitted?'has-new':'')+'">'+esc(dash.newLabel)+' <strong>'+formatCount(stats.submitted)+'</strong></span></div>':'')+
  '<details><summary>'+esc(T.detail)+'</summary><p class="description">'+esc(j.description)+'</p></details>'+(options?'<div class="actions">'+options+'</div>':'')+'</article>';
 }
@@ -311,6 +326,7 @@ async function render(){
  if(!profile){roleScreen();return;}
  status(T.loading);
  const recruiter=profile.role==='recruiter', ownJobs=!recruiter&&tab==='jobs';
+ $('app').classList.toggle('recruiter-view',recruiter);
  let q, data, balance, more=false, jobTitle='',history=null;
  if(recruiter&&tab==='wallet'){
    [balance,history]=await Promise.all([isDemo?125:loadRecruiterBalance(),loadRecruiterHistory()]);data=[];
@@ -356,12 +372,12 @@ async function render(){
  const scope=!recruiter&&tab!=='referrals'?'<p class="hint workspace-scope">'+esc(ownerWords[tab==='alljobs'?2:1])+'</p>':'';
  const filterLabel=refJob?jobTitle:refNew?dash.review:noReplies?dash.noReplies:'';
  const chip=filterLabel?'<div class="filter-context"><strong>'+esc(filterLabel)+'</strong>'+button(T.clear,'clear-scope')+'</div>':'';
- const filters=tab!=='referrals'&&tab!=='wallet'&&!noReplies?'<form class="filters" id="city-filter">'+input(T.cityFilter,'city',{max:60,value:city}).replace(' required','')+'<div class="actions" style="align-self:end">'+
+ const filters=tab!=='referrals'&&tab!=='wallet'&&!noReplies?'<form class="filters" id="city-filter">'+input(T.cityFilter,'city',{max:60,value:city,placeholder:recruiter?'Poznań':''}).replace(' required','')+'<div class="actions" style="align-self:end">'+
  '<button class="secondary">'+esc(T.filter)+'</button>'+button(T.clear,'clear')+'</div></form>':'';
  const chooseHint=recruiter&&choosingVacancy&&tab==='jobs'?'<p class="choose-vacancy panel" tabindex="-1">'+esc(rw.selectVacancy)+'</p>':'';
- $('app').innerHTML='<section class="intro panel'+(recruiter?' recruiter-intro':'')+'"><div><p class="hint">'+esc(T[profile.role])+'</p><h1>'+esc(profile.display_name)+'</h1></div>'+
- (recruiter?button(T.propose,'choose-vacancy','','primary','','plus'):button(T.add,'add','','primary','','plus'))+'</section>'+
- (recruiter?recruiterBalance(balance):'')+(ownJobs?attention():'')+(!recruiter?companyBanner():'')+'<nav class="tabs" aria-label="'+esc(T.jobs)+'">'+
+ const heading='<section class="intro panel'+(recruiter?' recruiter-intro':'')+'"><div><p class="hint">'+esc(T[profile.role])+'</p><h1>'+esc(profile.display_name)+'</h1></div>'+
+ (recruiter?button(T.propose,'choose-vacancy','','primary','','plus'):button(T.add,'add','','primary','','plus'))+'</section>';
+ $('app').innerHTML=(recruiter?'<div class="recruiter-hero">'+heading+recruiterBalance(balance)+'</div>':heading)+(ownJobs?attention():'')+(!recruiter?companyBanner():'')+'<nav class="tabs" aria-label="'+esc(T.jobs)+'">'+
  tabs.map(([k,label])=>button(label,'tab',k,'secondary','aria-current="'+(tab===k?'page':'false')+'"',k)).join('')+'</nav>'+scope+chip+chooseHint+filters+
  (tab==='wallet'?walletHistory(history):(rows.length?'<div class="grid">'+rows.map(tab==='referrals'?cardRef:cardJob).join('')+'</div>':'<p class="empty panel">'+esc(ownJobs&&!city&&!noReplies?ownerWords[3]:T.empty)+'</p>'))+
  ((page||more)?'<div class="pager">'+(page?button(T.back,'previous'):'')+'<span>'+String(page+1)+'</span>'+(more?button(T.next,'next'):'')+'</div>':'')+
