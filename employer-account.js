@@ -10,11 +10,11 @@ const fromBrowser = navigator.language.split('-')[0];
 const lang = Object.hasOwn(copy, chosen) ? chosen : Object.hasOwn(copy, fromBrowser) ? fromBrowser : 'en';
 const msg = copy[lang].slice();
 const roles={
- ru:['Кто ты в RecruitHub?','Работодатель','Рекрутер','Публикую вакансии','Предлагаю кандидатов','Выбери роль и войди.','Демо рекрутера','Роль этого аккаунта: ','Выбранная роль не совпадает с ролью аккаунта. Можно продолжить в свой кабинет или войти другим аккаунтом.','Выбор сохранится для нового кабинета.'],
- pl:['Kim jesteś w RecruitHub?','Pracodawca','Rekruter','Publikuję oferty','Polecam kandydatów','Wybierz rolę i zaloguj się.','Demo rekrutera','Rola tego konta: ','Wybrana rola różni się od roli konta. Otwórz swój panel lub zaloguj się na inne konto.','Wybór zostanie zapisany dla nowego panelu.'],
- en:['How do you use RecruitHub?','Employer','Recruiter','I post vacancies','I refer candidates','Choose your role and sign in.','Recruiter demo','This account’s role: ','The selected role doesn’t match this account. Open your own workspace or sign in with another account.','Your selection carries over to the new workspace.'],
- uk:['Хто ти в RecruitHub?','Роботодавець','Рекрутер','Публікую вакансії','Пропоную кандидатів','Обери роль та увійди.','Демо рекрутера','Роль цього акаунта: ','Обрана роль не відповідає акаунту. Відкрий свій кабінет або увійди в інший акаунт.','Вибір збережеться для нового кабінету.'],
- ro:['Cum folosești RecruitHub?','Angajator','Recrutor','Public oferte','Recomand candidați','Alege rolul și conectează-te.','Demo recrutor','Rolul acestui cont: ','Rolul ales diferă de rolul contului. Deschide panoul tău sau intră cu alt cont.','Alegerea se păstrează pentru noul panou.']
+ ru:['Кто ты в RecruitHub?','Работодатель','Рекрутер','Публикую вакансии','Предлагаю кандидатов','Выбери роль и войди.','Демо рекрутера','Выбор сохранится для нового кабинета.'],
+ pl:['Kim jesteś w RecruitHub?','Pracodawca','Rekruter','Publikuję oferty','Polecam kandydatów','Wybierz rolę i zaloguj się.','Demo rekrutera','Wybór zostanie zapisany dla nowego panelu.'],
+ en:['How do you use RecruitHub?','Employer','Recruiter','I post vacancies','I refer candidates','Choose your role and sign in.','Recruiter demo','Your selection carries over to the new workspace.'],
+ uk:['Хто ти в RecruitHub?','Роботодавець','Рекрутер','Публікую вакансії','Пропоную кандидатів','Обери роль та увійди.','Демо рекрутера','Вибір збережеться для нового кабінету.'],
+ ro:['Cum folosești RecruitHub?','Angajator','Recrutor','Public oferte','Recomand candidați','Alege rolul și conectează-te.','Demo recrutor','Alegerea se păstrează pentru noul panou.']
 }[lang];
 const knownRole=v=>['employer','recruiter'].includes(v)?v:'';
 const entryRole=knownRole(new URLSearchParams(location.search).get('role'));
@@ -39,7 +39,6 @@ const roleInputs=[$('role-employer'),$('role-recruiter')];
 ['role-legend','role-employer-title','role-recruiter-title','role-employer-hint','role-recruiter-hint'].forEach((id,i)=>{$(id).textContent=roles[i];});
 const initialRole=entryRole||rememberedRole();
 if(initialRole)$('role-'+initialRole).checked=true;
-const roleName=role=>roles[role==='recruiter'?2:1];
 retry.textContent=({ru:'Повторить подключение',pl:'Połącz ponownie',en:'Retry connection',uk:'Повторити підключення',ro:'Reîncearcă conectarea'})[lang];
 const callbackWords=({ru:'Ссылка из письма устарела или уже использована. Если адрес подтверждён, войди с паролем.',pl:'Link z e-maila wygasł lub został już użyty. Jeśli adres jest potwierdzony, zaloguj się hasłem.',en:'The email link has expired or was already used. If your email is confirmed, sign in with your password.',uk:'Посилання з листа застаріло або вже було використане. Якщо адресу підтверджено, увійди з паролем.',ro:'Linkul din e-mail a expirat sau a fost deja folosit. Dacă adresa e confirmată, intră cu parola.'})[lang];
 
@@ -95,12 +94,11 @@ async function show(user, selected='', go=false) {
     if(error)throw error;
     const actual=knownRole(data?.role);
     const requested=selected||entryRole||rememberedRole();
-    const mismatch=actual&&requested&&actual!==requested;
     if(actual)clearIntent();
-    accountNote.textContent=actual?roles[7]+roleName(actual)+'.'+(mismatch?' '+roles[8]:''):(requested?roles[9]:'');
+    accountNote.textContent=!actual&&requested?roles[7]:'';
     const destination=marketFor(actual||requested);
     workspaceLink.href=destination;
-    if(go&&!mismatch)location.assign(destination);
+    if(go)location.assign(destination);
   } catch {
     accountNote.textContent=msg[12];
   }
