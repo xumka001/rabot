@@ -17,7 +17,16 @@ let client,enabled=false,recoveryUserId=null,busy=false;
 const fragment=new URLSearchParams(location.hash.slice(1));
 const cameFromRecovery=fragment.get('type')==='recovery';
 const failedCallback=fragment.has('error')||fragment.has('error_code');
-const clearFragment=()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search);};
+const callbackUrl=new URL(location.href);
+const queryFailedCallback=['error','error_code','error_description'].some(k=>callbackUrl.searchParams.has(k));
+const clearCallback=()=>{
+ const url=new URL(location.href);
+ for(const key of ['error','error_code','error_description'])url.searchParams.delete(key);
+ url.hash='';
+ if(url.href!==location.href)history.replaceState(null,'',url.pathname+url.search);
+};
+const retry=$('retry');
+retry.textContent=({ru:'Повторить подключение',pl:'Połącz ponownie',en:'Retry connection',uk:'Повторити підключення',ro:'Reîncearcă conectarea'})[lang];
 function loadSdk(){
  return new Promise((ok,fail)=>{
    const s=document.createElement('script');
@@ -28,27 +37,40 @@ function loadSdk(){
    document.head.append(s);
  });
 }
-async function initialize(){
- tell(16);
+async function fetchAuthConfig(){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),10000);
  try{
-  const result=await fetch('./employer-auth-config.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});
-  if(!result.ok)throw Error('config unavailable');
-  const config=await result.json();enabled=config.recoveryEnabled===true;
-  if(!enabled){clearFragment();tell(11);return;}
+  const response=await fetch('./employer-auth-config.json',{cache:'no-store',signal:controller.signal});
+  if(!response.ok)throw Error('Auth configuration unavailable');
+  return await response.json();
+ }finally{clearTimeout(timer);}
+}
+retry.addEventListener('click',initialize);
+async function initialize(){
+ if(busy)return;
+ retry.hidden=true;busy=true;tell(16);
+ try{
+  const config=await fetchAuthConfig();enabled=config.recoveryEnabled===true;
+  if(!enabled){clearCallback();tell(11);return;}
   const local=location.hostname==='127.0.0.1'&&location.protocol==='http:'&&config.supabaseUrl===location.origin;
   if((!local&&!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.supabaseUrl||''))||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.publishableKey||''))throw Error('invalid config');
   const sdk=await loadSdk();
   // Never reuse or persist the application's signed-in session for recovery.
   client=sdk.createClient(config.supabaseUrl,config.publishableKey,{auth:{storageKey:'recruithub-password-recovery',persistSession:false,autoRefreshToken:false,detectSessionInUrl:true,flowType:'implicit'}});
   const session=await client.auth.getSession();
-  clearFragment();
-  if(cameFromRecovery&&!session.error&&session.data.session){
+  clearCallback();
+  if(cameFromRecovery&&!failedCallback&&!queryFailedCallback&&!session.error&&session.data.session){
     const checked=await client.auth.getUser();
     if(!checked.error&&checked.data.user){recoveryUserId=checked.data.user.id;$('description').textContent=msg[15];$('change').hidden=false;tell(null);return;}
   }
   $('request').hidden=false;
-  tell(cameFromRecovery||failedCallback?10:null,cameFromRecovery||failedCallback);
- }catch{clearFragment();tell(12,true);}
+  const invalid=cameFromRecovery||failedCallback||queryFailedCallback;
+  tell(invalid?10:null,invalid);
+ }catch{
+  // Preserve the callback during a transient config/SDK load failure so Retry can use it.
+  retry.hidden=false;tell(12,true);
+ }finally{busy=false;}
 }
 $('request').addEventListener('submit',async e=>{
  e.preventDefault();if(!client||!enabled||busy)return;
