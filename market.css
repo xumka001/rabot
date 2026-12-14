@@ -67,3 +67,51 @@ dialog[open]{display:flex;flex-direction:column}
 .workspace-scope{margin:-3px 0 11px}.top .account-links{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}.top .account-links a{min-height:44px;display:inline-flex;align-items:center;padding:7px 9px;border-radius:8px;color:#cde7ff;text-underline-offset:3px;font-size:13px;font-weight:650}
 
 .company-banner{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.company-banner strong{display:block;margin:4px 0}.company-banner button{flex:none;max-width:46%}.company-banner .badge{font-size:12px}.company-banner .hint{font-size:12px}
+
+/* RecruitHub workspace: action hierarchy and company states. */
+.brand-mark{width:34px;height:34px;margin-right:7px;background:transparent;color:#58aaff;border-radius:0}
+.brand-mark svg{width:100%;height:100%;display:block}
+.ui-icon{width:17px;height:17px;flex:0 0 17px}
+button:has(>.ui-icon){display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.intro,.company-banner{gap:16px;padding:clamp(14px,2.4vw,22px)}
+.intro>div:first-child,.company-info{min-width:0}
+.intro .primary{padding-inline:15px;flex:none}
+.company-banner{background:#152331}
+.company-banner strong{font-size:clamp(16px,2.2vw,20px);line-height:1.28;margin:7px 0 4px}
+.company-banner .hint{font-size:13px}
+.company-banner button{align-self:center;max-width:49%}
+.badge.company-status,.admin-status.unverified,.admin-status.pending{border:1px solid currentColor;border-radius:999px;padding:3px 9px;gap:5px;font-size:12px;line-height:1.25}
+.company-status .ui-icon{width:13px;height:13px;flex-basis:13px}
+.badge.company-status.verified{color:#a7f2c3;background:#183c2b;border-color:#427f58}
+.badge.company-status.unverified,.badge.company-status.rejected,.admin-status.unverified{color:#d3d9e3;background:#2c3542;border-color:#586573}
+.badge.company-status.pending,.admin-status.pending{color:#ffdfa2;background:#42351f;border-color:#806744}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px;background:#121e2a;border-color:#293e52}
+.tabs button{font-weight:650;border-color:transparent;background:transparent;overflow-wrap:normal}
+.tabs button[aria-current=page]{background:#223e5b;border-color:#49779e;color:#eff8ff}
+.tabs button[aria-current=page] .ui-icon{color:#9ed3ff}
+.quiet{background:transparent;color:#bccce0;border-color:transparent}
+.quiet:hover{background:#243244;color:#edf5ff}
+.card .actions{align-items:stretch}
+.card .actions .primary{background:#2368b6;border-color:#5c91c5}
+.card .actions .primary:hover{background:#3078c6}
+.balance-card{display:flex;align-items:flex-start;gap:10px;padding:10px 13px;border-radius:11px;background:#112030;border:1px solid #38556c}
+.balance-card>.ui-icon{color:#9cd0ff;margin-top:3px}
+.balance-card>div{display:grid;min-width:0}
+.balance-label{font-size:13px;color:#bed3e9}
+.balance-value{font-size:clamp(16px,3vw,20px);line-height:1.23;color:#f0f7ff;overflow-wrap:anywhere}
+.balance-value small{font-size:12px;color:#b5cce2;font-weight:600}
+.balance-value.unavailable{font-size:13px;color:#b5cce2}
+@media(max-width:500px){
+ .top{min-height:60px}.brand{font-size:20px}.brand-mark{width:29px;height:29px;margin-right:6px}
+ .intro{align-items:flex-start;gap:12px;flex-wrap:wrap}
+ .intro .primary{max-width:100%}.company-banner{align-items:flex-start;gap:12px}
+ .tabs button:has(>.ui-icon){flex-direction:column;gap:4px;padding:7px 4px;font-size:13px}
+ .tabs .ui-icon{width:16px;height:16px;flex-basis:16px}
+ .filters{grid-template-columns:minmax(0,1fr) auto;gap:8px}.filters .actions{gap:4px}
+ .filters .actions button,.card .actions button{padding-inline:8px}.card .actions{gap:5px}
+}
+@media(max-width:370px){
+ .company-banner{flex-direction:column}.company-banner button{max-width:100%;align-self:flex-start}
+ .intro .primary{width:100%}.balance-card{width:100%}
+ .filters{grid-template-columns:minmax(0,1fr)}.filters .actions button{flex:1}
+}
