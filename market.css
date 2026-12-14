@@ -165,3 +165,54 @@ button.attention-item{display:flex;justify-content:flex-start;min-height:48px;wi
  .wallet-actions{flex:1 0 100%}
  .wallet-actions button{width:100%;justify-content:center}
 }
+
+/* Recruiter workspace: rhythm, legible money, and a single main action. */
+.recruiter-view{--r-card:#152331;--r-edge:#30475c;--r-muted:#b5c8dc;--r-green:#a4efd5;--r-line:#273e52}
+.recruiter-hero{display:grid;grid-template-columns: minmax(0,1.1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}
+.recruiter-hero>.panel{margin:0;border-color:var(--r-edge);border-radius:13px}
+.recruiter-hero .recruiter-intro{display:grid;justify-items:start;gap:14px;background:#1a2e42;box-shadow:inset 3px 0 #72b5ff}
+.recruiter-intro h1{font-size:clamp(1.48rem,4vw,2.1rem);letter-spacing:-.035em}
+.recruiter-intro .hint{color:#b4d7f6;font-weight:650;font-size:.86rem}
+.recruiter-intro .primary{background:#88c2ff;border-color:#a1cfff;color:#0c243a;padding-inline:12px}
+.recruiter-intro .primary:hover{background:#afd7ff}
+.recruiter-hero .recruiter-wallet{display:grid;grid-template-columns:1fr;gap:10px;justify-items:start;background:#142533}
+.recruiter-hero .wallet-amount{width:100%;gap:10px}
+.recruiter-hero .wallet-amount>.ui-icon{color:#9edfd0;background:#203d43;border-radius:8px}
+.recruiter-hero .balance-label{color:var(--r-muted);font-size:.875rem}
+.recruiter-hero .balance-value{line-height:1.15;font-size:clamp(1.5rem,5vw,2rem);color:#eaf8ff}
+.recruiter-hero .balance-value.unavailable{font-size:1rem}
+.recruiter-hero .wallet-amount .hint{font-size:.82rem;margin-top:3px}
+.recruiter-hero .wallet-actions{width:100%}
+.recruiter-hero .wallet-actions button{width:100%;justify-content:center;background:#182e40;border-color:#395670}
+.recruiter-hero .wallet-actions button:hover,.recruiter-hero .wallet-actions button[aria-current=page]{background:#244663;border-color:#81aacc}
+.recruiter-view .tabs{gap:4px;padding:4px;border-color:#2b4155;background:#0f1e2b}
+.recruiter-view .tabs button[aria-current=page]{background:#223c55;border-color:#6089aa}
+.recruiter-view .filters{grid-template-columns:minmax(0,1fr) auto;gap:7px;max-width:620px}
+.recruiter-view .filters .actions{gap:5px}
+.recruiter-view .filters button{background:#1c3143}
+.recruiter-view .filters input{border-color:var(--r-edge)}
+.recruiter-job{gap:10px;border-color:var(--r-edge);background:var(--r-card);padding:clamp(12px,2.2vw,17px)}
+.job-brand{display:flex;align-items:flex-start;gap:10px}
+.job-brand h3{margin:0 0 3px;font-size:1.06rem}
+.job-icon{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:8px;background:#223c55;color:#a8d7ff}
+.job-icon .ui-icon{width:19px;height:19px}
+.job-company{font-size:.85rem;color:var(--r-muted)}
+.job-facts{display:flex;flex-wrap:wrap;gap:5px;font-size:.82rem;color:#c3d4e5}
+.job-facts span{padding:3px 7px;background:#1d3043;border:1px solid #2f475c;border-radius:6px}
+.job-pay{padding:9px 10px 8px;background:#132a32;border:1px solid #32515a;border-radius:8px}
+.job-net{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.job-net span{color:#d1ede9;font-size:.88rem;font-weight:620}
+.job-net strong{color:var(--r-green);font-size:1.25rem;font-variant-numeric:tabular-nums}
+.job-totals{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 6px;margin-top:5px;padding-top:5px;border-top:1px solid #34515a;color:#bfced9;font-size:.77rem}
+.job-totals strong{color:#e4edf4;font-variant-numeric:tabular-nums}
+.recruiter-job details{border-bottom:0}
+.recruiter-job .actions button[data-act=refer],.recruiter-job .actions button[data-act=demo-candidate]{flex:1}
+.recruiter-view .wallet-history{border-color:var(--r-edge);background:var(--r-card)}
+.recruiter-view .wallet-history li{padding:11px 9px;border-top:1px solid var(--r-line);min-height:55px}
+.recruiter-view .wallet-history li:nth-child(odd){background:#192b3a}
+.recruiter-view .workspace-footer .link{background:#1b344c;border-color:#4a7191;padding-inline:13px}
+@media(max-width:620px){.recruiter-hero{grid-template-columns:1fr}.recruiter-hero .recruiter-intro{grid-template-columns:minmax(0,1fr) auto;align-items:center}.recruiter-intro .primary{max-width:150px}.recruiter-view .filters{max-width:none}}
+@media(max-width:380px){.recruiter-hero .recruiter-intro{grid-template-columns:1fr;gap:8px}.recruiter-intro .primary{width:100%;max-width:none}.recruiter-view .filters button{min-width:0;padding-inline:6px}}
+.recruiter-view .filters .actions{display:flex;flex-wrap:nowrap}
+.recruiter-view .filters .actions button{white-space:nowrap;overflow-wrap:normal;flex:none}
+@media(max-width:380px){.recruiter-view .filters label{font-size:.82rem;line-height:1.25}.recruiter-view .filters .actions button{font-size:.82rem;padding-inline:7px}}
