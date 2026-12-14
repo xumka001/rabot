@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex">
   <title>RecruitHub · Employer account</title>
   <link rel="stylesheet" href="./employer-account.css">
-  <script type="module" src="./employer-account.js"></script>
+  <script type="module" src="./employer-account.js?v=8"></script>
 </head>
 <body>
   <main>
@@ -16,6 +16,7 @@
       <h1 id="heading">Employer account</h1>
       <p id="description"></p>
       <p id="status" role="status" aria-live="polite"></p>
+      <button id="retry" class="secondary" type="button" hidden>Retry connection</button>
       <form id="account-form" method="post" hidden>
         <label for="email" id="email-label">Email</label>
         <input id="email" type="email" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false">
