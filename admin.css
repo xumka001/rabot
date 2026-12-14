@@ -10,3 +10,7 @@
 .admin-status.verified,.admin-status.approved{background:#1b3d32;color:#b2ecd4}
 .admin-status.rejected{background:#502e33;color:#ffd2ce}
 .admin-card .admin-details{max-height:160px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#bcd1e6;margin:0;font:13px/1.45 system-ui}
+
+.admin-status.verified,.admin-status.approved{border:1px solid #427f58;border-radius:999px;background:#183c2b;color:#a7f2c3}
+.admin-card .actions .secondary{background:transparent}.admin-card .actions .secondary:hover{background:#243e56}
+.admin-card button{min-height:44px}
