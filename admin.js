@@ -46,7 +46,7 @@ async function loadClient(){
 const api=(name,params)=>client.rpc(name,params).then(must);
 function account(r){
  const employer=r.role==='employer';const hasCompany=Boolean(r.company_name&&r.company_nip);
- return '<article class="card admin-card"><div class="meta">'+badge(r.role)+(employer?(hasCompany?badge(r.verification_status,'На проверке'):badge('','Не подключена')):'')+'</div>'+
+ return '<article class="card admin-card"><div class="meta">'+badge(r.role)+(employer?(hasCompany?badge(r.verification_status,'На проверке'):badge('unverified','Не проверена')):'')+'</div>'+
  '<h3>'+esc(r.display_name)+'</h3>'+
  (employer&&hasCompany?'<p>'+esc(r.company_name)+' · NIP '+esc(r.company_nip)+'</p>':'')+
  (r.verification_note?'<p class="hint">'+esc(r.verification_note)+'</p>':'')+
