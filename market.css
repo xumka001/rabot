@@ -115,3 +115,25 @@ button:has(>.ui-icon){display:inline-flex;align-items:center;justify-content:cen
  .intro .primary{width:100%}.balance-card{width:100%}
  .filters{grid-template-columns:minmax(0,1fr)}.filters .actions button{flex:1}
 }
+
+.attention{margin:0 0 12px;background:#172634;border-color:#344d64}
+.attention h2{margin:0 0 9px;font-size:1.04rem;letter-spacing:0}
+.attention .hint{margin:4px 0 0}
+.attention-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:7px}
+button.attention-item{display:flex;justify-content:flex-start;min-height:48px;width:100%;text-align:left;background:#20384d;border:1px solid #3c5974;border-radius:8px;gap:8px;padding:8px 11px;color:#edF6ff}
+.attention-item:hover{background:#294860;border-color:#6292ba}
+.attention-item .ui-icon{color:#a7d6ff}
+.attention-item strong{margin-inline-start:auto;min-width:28px;padding:1px 5px;text-align:center;border-radius:6px;color:#e5f3ff;background:#17293a;font-variant-numeric:tabular-nums}
+.job-counts{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0;font-size:.86rem}
+.job-counts span{padding:4px 8px;border:1px solid #384e63;border-radius:7px;color:#cadbeb;background:#172533}
+.job-counts strong{color:#edf5fd;font-variant-numeric:tabular-nums;margin-inline-start:2px}
+.job-counts .has-new{border-color:#507ca2;background:#203c56;color:#daedff}
+.filter-context{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;margin-bottom:10px;border:1px solid #40617e;border-radius:8px;background:#172b3b;scroll-margin-top:70px}
+.card .job-menu{border:0;padding:0;align-self:start;flex:0 0 auto}
+.job-menu summary{display:flex;align-items:center;gap:5px;width:max-content;max-width:100%;min-height:44px;padding:7px 9px;border:1px solid #405872;border-radius:8px;color:#cfdeed;cursor:pointer;font-size:.85rem;font-weight:650;list-style:none}
+.job-menu summary::-webkit-details-marker{display:none}
+.job-menu[open]{flex:1 0 100%}
+.job-menu-items{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.job-menu-items button{border:1px solid #354c62}
+.workspace-footer{margin:14px 0 2px}
+@media(max-width:500px){.attention-item span{font-size:.875rem}.job-counts span{padding-inline:6px}}
