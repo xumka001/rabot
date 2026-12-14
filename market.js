@@ -92,8 +92,37 @@ function status(message='',error=false,element=$('status')){
 }
 function must(res){ if(res.error) throw res.error; return res.data; }
 function makeLink(href,label,kind='link'){return '<a class="'+kind+'" href="'+esc(href)+'">'+esc(label)+'</a>';}
-function button(label,act,id='',kind='secondary',more=''){
- return '<button type="button" class="'+kind+'" data-act="'+act+'" data-id="'+esc(id)+'" '+more+'>'+esc(label)+'</button>';
+const designWords={
+ ru:['Не проверена','Баланс','тест. баллов','Баланс недоступен','Можно публиковать вакансии.','Настройки компании'],
+ pl:['Niezweryfikowana','Saldo','pkt testowych','Saldo niedostępne','Możesz publikować oferty.','Ustawienia firmy'],
+ en:['Not verified','Balance','demo points','Balance unavailable','You can publish vacancies.','Company settings'],
+ uk:['Не перевірено','Баланс','тест. балів','Баланс недоступний','Можна публікувати вакансії.','Налаштування компанії'],
+ ro:['Neverificată','Sold','puncte de test','Sold indisponibil','Poți publica posturi.','Setările companiei']
+}[lang];
+const iconPaths={
+ plus:'M12 5v14M5 12h14',jobs:'M4 8h16v12H4z M9 8V5h6v3 M4 12h16 M10 13h4',
+ alljobs:'M4 6h16M4 12h16M4 18h16',referrals:'M7 3h7l4 4v14H7z M14 3v5h4 M10 12h5m-5 4h5',
+ favorites:'M7 4h10v16l-5-3-5 3V4z',company:'M4 20h16M6 20V4h12v16M10 8h4m-4 4h4m-4 4h4',
+ verified:'m5 12 4 4 10-10',publish:'M12 19V5m-5 5 5-5 5 5',edit:'m5 15 10-10 4 4L9 19H5z',wallet:'M4 6h15v14H4z M15 10h6v6h-6z'
+};
+function icon(key){
+ const path=iconPaths[key];
+ return path?'<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="'+path+'"/></svg>':'';
+}
+const balanceNumber=new Intl.NumberFormat(lang);
+function recruiterBalance(value){
+ return '<div class="balance-card" aria-label="'+esc(designWords[1])+'">'+icon('wallet')+'<div><span class="balance-label">'+esc(designWords[1])+':</span>'+
+ (value===null?'<span class="balance-value unavailable">'+esc(designWords[3])+'</span>':'<strong class="balance-value">'+esc(balanceNumber.format(value))+' <small>'+esc(designWords[2])+'</small></strong>')+'</div></div>';
+}
+async function loadRecruiterBalance(){
+ try{
+  const {data,error}=await client.rpc('rh_recruiter_demo_balance');
+  const value=typeof data==='number'?data:(typeof data==='string'&&/^\d+$/.test(data)?Number(data):NaN);
+  return !error&&Number.isSafeInteger(value)&&value>=0&&value<=1000000000?value:null;
+ }catch{return null;}
+}
+function button(label,act,id='',kind='secondary',more='',glyph=''){
+ return '<button type="button" class="'+kind+'" data-act="'+act+'" data-id="'+esc(id)+'" '+more+'>'+icon(glyph)+'<span>'+esc(label)+'</span></button>';
 }
 function input(label,name,{type='text',value='',max=140,min,maxNumber,wide=false,placeholder=''}={}){
  return '<label'+(wide?' class="wide"':'')+'>'+esc(label)+'<input name="'+esc(name)+'" type="'+type+'" value="'+esc(value)+'" maxlength="'+max+'" required'+(min!=null?' min="'+min+'"':'')+(maxNumber!=null?' max="'+maxNumber+'"':'')+(type==='number'?' step="1" inputmode="numeric"':'')+(placeholder?' placeholder="'+esc(placeholder)+'"':'')+'></label>';
@@ -123,7 +152,7 @@ async function loadClient(){
 }
 function showSignIn(){
  user=null;profile=null;company=null;rows=[];favorites.clear();if($('dialog').open)$('dialog').close();
- $('logout').hidden=true;if($('admin-link'))$('admin-link').hidden=true;$('app').innerHTML='<section class="panel onboard"><h1>'+esc(T.auth)+'</h1><div class="actions">'+makeLink(authUrl,T.signIn)+makeLink(demoUrl,T.preview,'link secondary')+'</div></section>';
+ $('logout').hidden=true;$('app').innerHTML='<section class="panel onboard"><h1>'+esc(T.auth)+'</h1><div class="actions">'+makeLink(authUrl,T.signIn)+makeLink(demoUrl,T.preview,'link secondary')+'</div></section>';
 }
 function roleScreen(){
  $('app').innerHTML='<section class="panel onboard"><h1>'+esc(T.choose)+'</h1><p>'+esc(T.chooseHelp)+'</p><form id="role-form" class="form-grid">'+
@@ -139,8 +168,8 @@ function roleScreen(){
 }
 function cardJob(j){
  const isEmployer=profile.role==='employer', canEdit=tab==='jobs'&&j.employer_id===user.id&&j.status!=='archived', saved=favorites.has(j.id);
- const options=isEmployer?(canEdit?button(T.edit,'edit',j.id)+
-   (j.status==='draft'&&company?.verification_status==='verified'?button(T.publish,'publish',j.id,'primary'):'')+button(T.archive,'archive',j.id):''):
+ const options=isEmployer?(canEdit?button(T.edit,'edit',j.id,'secondary','','edit')+
+   (j.status==='draft'&&company?.verification_status==='verified'?button(T.publish,'publish',j.id,'primary','','publish'):'')+button(T.archive,'archive',j.id,'quiet'):''):
    button(T.propose,'refer',j.id,'primary')+button(saved?T.saved:T.favorite,'favorite',j.id,'secondary','aria-pressed="'+saved+'"');
  return '<article class="card"><div class="meta">'+esc(j.company)+' · '+esc(j.city)+(isEmployer?' <span class="badge">'+esc(T[j.status])+'</span>':'')+'</div>'+
  '<h3>'+esc(j.title)+'</h3><div class="meta"><span class="reward">'+esc(reward.format(j.reward_pln))+'</span><span>· '+esc(T.openings)+': '+esc(j.openings)+'</span><span>· '+esc(T.days)+': '+esc(j.payout_days)+'</span></div>'+
@@ -175,14 +204,15 @@ async function render(){
    if(tab==='favorites')q=q.in('id',[...favorites].length?[...favorites]:['00000000-0000-0000-0000-000000000000']);
    if(city)q=q.ilike('city','%'+city.replace(/[\\%_*]/g,x=>'\\'+x)+'%');
  }
- const data=must(await range(q));rows=data.slice(0,pageSize);const more=data.length>pageSize;
+ const [result,balance]=await Promise.all([range(q),recruiter?loadRecruiterBalance():null]);
+ const data=must(result);rows=data.slice(0,pageSize);const more=data.length>pageSize;
  const tabs=recruiter?[['jobs',T.jobs],['referrals',T.referrals],['favorites',T.favorites]]:[['jobs',T.myJobs],['alljobs',ownerWords[0]],['referrals',T.referrals]];
  const scope=!recruiter&&tab!=='referrals'?'<p class="hint workspace-scope">'+esc(ownerWords[tab==='alljobs'?2:1])+'</p>':'';
  const filters=tab!=='referrals'?'<form class="filters" id="city-filter">'+input(T.cityFilter,'city',{max:60,value:city}).replace(' required','')+'<div class="actions" style="align-self:end">'+
  '<button class="secondary">'+esc(T.filter)+'</button>'+button(T.clear,'clear')+'</div></form>':'';
  $('app').innerHTML='<section class="intro panel"><div><p class="hint">'+esc(T[profile.role])+'</p><h1>'+esc(profile.display_name)+'</h1></div>'+
- (!recruiter?button(T.add,'add','','primary'):'')+'</section>'+(!recruiter?companyBanner():'')+'<nav class="tabs" aria-label="'+esc(T.jobs)+'">'+
- tabs.map(([k,label])=>button(label,'tab',k,'secondary','aria-current="'+(tab===k?'page':'false')+'"')).join('')+'</nav>'+scope+filters+
+ (recruiter?recruiterBalance(balance):button(T.add,'add','','primary','','plus'))+'</section>'+(!recruiter?companyBanner():'')+'<nav class="tabs" aria-label="'+esc(T.jobs)+'">'+
+ tabs.map(([k,label])=>button(label,'tab',k,'secondary','aria-current="'+(tab===k?'page':'false')+'"',k)).join('')+'</nav>'+scope+filters+
  (rows.length?'<div class="grid">'+rows.map(tab==='referrals'?cardRef:cardJob).join('')+'</div>':'<p class="empty panel">'+esc(!recruiter&&tab==='jobs'?ownerWords[3]:T.empty)+'</p>')+
  ((page||more)?'<div class="pager">'+(page?button(T.back,'previous'):'')+'<span>'+String(page+1)+'</span>'+(more?button(T.next,'next'):'')+'</div>':'');
  status('');
@@ -195,10 +225,14 @@ function openDialog(title,controls,cb,submit=T.save){
  dialogAction=cb;dialogInvoker=document.activeElement;$('dialog').showModal();
 }
 function companyBanner(){
- const st=company?.verification_status, copy=employerWords[{pending:2,verified:3,rejected:4}[st]??1];
- return '<section class="panel company-banner" aria-label="'+esc(employerWords[5])+'"><div><p class="meta"><span class="badge">'+esc(copy)+'</span></p><strong>'+esc(company?.company_name||employerWords[5])+'</strong>'+
- (st!=='verified'?'<p class="hint">'+esc(company?.verification_note||employerWords[10])+'</p>':'')+'</div>'+
- button(company?employerWords[5]:employerWords[0],'company','','secondary')+'</section>';
+ const st=company?.verification_status;
+ const state=['verified','pending','rejected'].includes(st)?st:'unverified';
+ const copy=state==='unverified'?designWords[0]:employerWords[{pending:2,verified:3,rejected:4}[state]];
+ const note=state==='verified'?designWords[4]:(company?.verification_note||employerWords[10]);
+ return '<section class="panel company-banner" aria-label="'+esc(employerWords[5])+'"><div class="company-info">'+
+ '<p class="meta"><span class="badge company-status '+state+'">'+(state==='verified'?icon('verified'):'')+esc(copy)+'</span></p>'+
+ '<strong>'+esc(company?.company_name||employerWords[5])+'</strong><p class="hint">'+esc(note)+'</p></div>'+
+ button(company?designWords[5]:employerWords[0],'company','','secondary','','company')+'</section>';
 }
 function editCompany(){
  const form='<p class="hint wide">'+esc(employerWords[8])+'</p>'+
@@ -301,12 +335,6 @@ async function start(){
    user=must(await client.auth.getUser()).user;
    if(!user){showSignIn();status('');return;}
    $('logout').hidden=false;
-   // Hide navigation unless the dedicated backend check recognizes this session.
-   const navAdmin=$('admin-link');
-   if(navAdmin){
-     const access=await client.rpc('rh_admin_access');
-     if(!access.error&&access.data===true){navAdmin.href='./admin.html';navAdmin.textContent=ownerWords[4];navAdmin.hidden=false;}
-   }
    client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){showSignIn();status('');}});
    profile=must(await client.from('rh_profiles').select('id,role,display_name').eq('id',user.id).maybeSingle());
    status('');await render();
