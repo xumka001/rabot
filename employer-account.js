@@ -9,24 +9,37 @@ const chosen = new URLSearchParams(location.search).get('lang');
 const fromBrowser = navigator.language.split('-')[0];
 const lang = Object.hasOwn(copy, chosen) ? chosen : Object.hasOwn(copy, fromBrowser) ? fromBrowser : 'en';
 const msg = copy[lang].slice();
-const recruiterEntry=new URLSearchParams(location.search).get('role')==='recruiter';
-const roleWords=({
-ru:['Кабинет рекрутера','Демо рекрутера','Открыть кабинет рекрутера','Войди с аккаунтом рекрутера. Если ты новый пользователь, создай отдельный аккаунт.'],
-pl:['Panel rekrutera','Demo rekrutera','Otwórz panel rekrutera','Zaloguj się jako rekruter lub utwórz osobne konto.'],
-en:['Recruiter workspace','Recruiter demo','Open recruiter workspace','Sign in as a recruiter or create a separate account.'],
-uk:['Кабінет рекрутера','Демо рекрутера','Відкрити кабінет рекрутера','Увійди як рекрутер або створи окремий обліковий запис.'],
-ro:['Panoul recrutorului','Demo recrutor','Deschide panoul recrutorului','Intră cu un cont de recrutor sau creează un cont separat.']
-})[lang];
+const roles={
+ ru:['Кто ты в RecruitHub?','Работодатель','Рекрутер','Публикую вакансии','Предлагаю кандидатов','Выбери роль и войди.','Демо рекрутера','Роль этого аккаунта: ','Выбранная роль не совпадает с ролью аккаунта. Можно продолжить в свой кабинет или войти другим аккаунтом.','Выбор сохранится для нового кабинета.'],
+ pl:['Kim jesteś w RecruitHub?','Pracodawca','Rekruter','Publikuję oferty','Polecam kandydatów','Wybierz rolę i zaloguj się.','Demo rekrutera','Rola tego konta: ','Wybrana rola różni się od roli konta. Otwórz swój panel lub zaloguj się na inne konto.','Wybór zostanie zapisany dla nowego panelu.'],
+ en:['How do you use RecruitHub?','Employer','Recruiter','I post vacancies','I refer candidates','Choose your role and sign in.','Recruiter demo','This account’s role: ','The selected role doesn’t match this account. Open your own workspace or sign in with another account.','Your selection carries over to the new workspace.'],
+ uk:['Хто ти в RecruitHub?','Роботодавець','Рекрутер','Публікую вакансії','Пропоную кандидатів','Обери роль та увійди.','Демо рекрутера','Роль цього акаунта: ','Обрана роль не відповідає акаунту. Відкрий свій кабінет або увійди в інший акаунт.','Вибір збережеться для нового кабінету.'],
+ ro:['Cum folosești RecruitHub?','Angajator','Recrutor','Public oferte','Recomand candidați','Alege rolul și conectează-te.','Demo recrutor','Rolul acestui cont: ','Rolul ales diferă de rolul contului. Deschide panoul tău sau intră cu alt cont.','Alegerea se păstrează pentru noul panou.']
+}[lang];
+const knownRole=v=>['employer','recruiter'].includes(v)?v:'';
+const entryRole=knownRole(new URLSearchParams(location.search).get('role'));
+const intentKey='recruithub-role-intent';
+function rememberRole(role){
+ try{localStorage.setItem(intentKey,JSON.stringify({role,expires:Date.now()+86400000}));}catch{}
+}
+function rememberedRole(){
+ try{const item=JSON.parse(localStorage.getItem(intentKey));return item?.expires>Date.now()?knownRole(item.role):'';}catch{return '';}
+}
+function clearIntent(){try{localStorage.removeItem(intentKey);}catch{}}
 const recoveryLabels={ru:'Забыли пароль?',pl:'Nie pamiętasz hasła?',en:'Forgot your password?',uk:'Забули пароль?',ro:'Ai uitat parola?'};
 const titles = {ru:'Аккаунт RecruitHub',pl:'Konto RecruitHub',en:'RecruitHub account',uk:'Обліковий запис RecruitHub',ro:'Cont RecruitHub'};
 const workspaceLabels = {ru:'Открыть кабинет',pl:'Otwórz panel',en:'Open workspace',uk:'Відкрити кабінет',ro:'Deschide panoul'};
-msg[0]=recruiterEntry?roleWords[0]:titles[lang];
-if(recruiterEntry)msg[1]=roleWords[3];
+msg[0]=titles[lang];msg[1]=roles[5];
 const $ = id => document.getElementById(id);
 const form = $('account-form'), account = $('account'), email = $('email'), password = $('password');
 const submit = $('submit'), toggle = $('switch'), signout = $('signout');
 let client, registration = false, busy = false;
 const retry=$('retry');
+const roleInputs=[$('role-employer'),$('role-recruiter')];
+['role-legend','role-employer-title','role-recruiter-title','role-employer-hint','role-recruiter-hint'].forEach((id,i)=>{$(id).textContent=roles[i];});
+const initialRole=entryRole||rememberedRole();
+if(initialRole)$('role-'+initialRole).checked=true;
+const roleName=role=>roles[role==='recruiter'?2:1];
 retry.textContent=({ru:'Повторить подключение',pl:'Połącz ponownie',en:'Retry connection',uk:'Повторити підключення',ro:'Reîncearcă conectarea'})[lang];
 const callbackWords=({ru:'Ссылка из письма устарела или уже использована. Если адрес подтверждён, войди с паролем.',pl:'Link z e-maila wygasł lub został już użyty. Jeśli adres jest potwierdzony, zaloguj się hasłem.',en:'The email link has expired or was already used. If your email is confirmed, sign in with your password.',uk:'Посилання з листа застаріло або вже було використане. Якщо адресу підтверджено, увійди з паролем.',ro:'Linkul din e-mail a expirat sau a fost deja folosit. Dacă adresa e confirmată, intră cu parola.'})[lang];
 
@@ -37,11 +50,12 @@ signout.textContent = msg[6];
 $('recover').textContent=recoveryLabels[lang];
 $('recover').href='./reset-password.html?lang='+encodeURIComponent(lang);
 const market='./market.html?lang='+encodeURIComponent(lang);
-$('workspace-link').textContent=recruiterEntry?roleWords[2]:workspaceLabels[lang];
-$('workspace-link').href=market+(recruiterEntry?'&role=recruiter':'');
-$('recruiter-entry').textContent=roleWords[recruiterEntry?1:0];
-$('recruiter-entry').href=market+'&role=recruiter'+(recruiterEntry?'&demo=1':'');
-$('account-note').textContent = ({ru:'Открой кабинет, чтобы выбрать роль и работать с тестовой базой.',pl:'Otwórz panel, wybierz rolę i korzystaj z bazy testowej.',en:'Open the workspace to choose a role and use the test database.',uk:'Відкрий кабінет, обери роль і користуйся тестовою базою.',ro:'Deschide panoul, alege un rol și folosește baza de test.'})[lang];
+const workspaceLink=$('workspace-link'), accountNote=$('account-note');
+const marketFor=role=>market+(knownRole(role)?'&role='+role:'');
+workspaceLink.textContent=workspaceLabels[lang];
+workspaceLink.href=market;
+$('recruiter-entry').textContent=roles[6];
+$('recruiter-entry').href=market+'&role=recruiter&demo=1';
 function tell(index, error = false) {
   $('status').textContent = index === null ? '' : msg[index];
   $('status').dataset.error = String(error);
@@ -56,23 +70,40 @@ function setMode(value) {
 }
 function setBusy(value) {
   busy = value;
-  for (const control of [email, password, submit, toggle, signout]) control.disabled = value;
+  for (const control of [email, password, submit, toggle, signout,...roleInputs]) control.disabled = value;
   form.setAttribute('aria-busy', String(value));
 }
 let adminAccessVersion=0;
-function show(user) {
+async function show(user, selected='', go=false) {
   const adminLink=$('account-admin');
   const version=++adminAccessVersion;
   adminLink.hidden=true;
-  if(user&&client){
-    adminLink.textContent=({ru:'Админ-панель',pl:'Panel administratora',en:'Admin panel',uk:'Панель адміністратора',ro:'Panou administrator'})[lang];
-    void client.rpc('rh_admin_access').then(({data,error})=>{
-      if(version===adminAccessVersion&&!error&&data===true)adminLink.hidden=false;
-    }).catch(()=>{});
+  workspaceLink.href=market;
+  accountNote.textContent='';
+  account.hidden=!user;
+  form.hidden=Boolean(user);
+  $('description').hidden=Boolean(user);
+  $('identity').textContent=user?.email||'';
+  if(!user||!client)return;
+  adminLink.textContent=({ru:'Админ-панель',pl:'Panel administratora',en:'Admin panel',uk:'Панель адміністратора',ro:'Panou administrator'})[lang];
+  void client.rpc('rh_admin_access').then(({data,error})=>{
+    if(version===adminAccessVersion&&!error&&data===true)adminLink.hidden=false;
+  }).catch(()=>{});
+  try {
+    const {data,error}=await client.from('rh_profiles').select('role').eq('id',user.id).maybeSingle();
+    if(version!==adminAccessVersion)return;
+    if(error)throw error;
+    const actual=knownRole(data?.role);
+    const requested=selected||entryRole||rememberedRole();
+    const mismatch=actual&&requested&&actual!==requested;
+    if(actual)clearIntent();
+    accountNote.textContent=actual?roles[7]+roleName(actual)+'.'+(mismatch?' '+roles[8]:''):(requested?roles[9]:'');
+    const destination=marketFor(actual||requested);
+    workspaceLink.href=destination;
+    if(go&&!mismatch)location.assign(destination);
+  } catch {
+    accountNote.textContent=msg[12];
   }
-  account.hidden = !user;
-  form.hidden = Boolean(user);
-  $('identity').textContent = user?.email || '';
 }
 function loadSdk() {
   return new Promise((resolve, reject) => {
@@ -92,6 +123,8 @@ form.addEventListener('submit', async event => {
   event.preventDefault();
   if (!client || busy) return;
   if (registration && [...password.value].length < 8) { tell(8, true); password.focus(); return; }
+  const selected=knownRole(new FormData(form).get('role'));
+  if(!selected){roleInputs[0].focus();return;}
   const credentials = { email: email.value.trim(), password: password.value };
   setBusy(true); tell(14);
   let focusAfter = null;
@@ -105,9 +138,9 @@ form.addEventListener('submit', async event => {
       tell(error.status === 0 || error.status >= 500 ? 12 : 10, true);
       focusAfter = password;
     } else if (data.session?.user) {
-      tell(null); show(data.session.user); focusAfter = signout;
+      tell(null); if(registration)rememberRole(selected); await show(data.session.user,selected,true); focusAfter = signout;
     } else if (registration) {
-      setMode(false); tell(9); focusAfter = email;
+      rememberRole(selected); setMode(false); tell(9); focusAfter = email;
     } else {
       tell(12, true);
     }
@@ -126,7 +159,7 @@ signout.addEventListener('click', async () => {
   try {
     const { error } = await client.auth.signOut({ scope: 'local' });
     if (error) throw error;
-    setMode(false); show(null); tell(null); signedOut = true;
+    clearIntent(); setMode(false); await show(null); tell(null); signedOut = true;
   } catch {
     tell(12, true);
   } finally {
@@ -179,7 +212,7 @@ async function start() {
         await client.auth.signOut({ scope: 'local' });
         show(null);
       } else {
-        show(result.data.user);
+        await show(result.data.user);
       }
     } else {
       show(null);
