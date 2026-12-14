@@ -5,19 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
-  <title>RecruitHub · Employer account</title>
-  <link rel="stylesheet" href="./employer-account.css?v=10">
-  <script type="module" src="./employer-account.js?v=10"></script>
+  <title>RecruitHub · RecruitHub account</title>
+  <link rel="stylesheet" href="./employer-account.css?v=11">
+  <script type="module" src="./employer-account.js?v=11"></script>
 </head>
 <body>
   <main>
     <a class="brand" href="./index.html"><span class="mark brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none"><path d="M7 29V10l7-4v12l8-5V7l7-4v19l-7 4V14l-8 5v10" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Recruit<span>Hub</span></a>
     <section class="card" aria-labelledby="heading">
-      <h1 id="heading">Employer account</h1>
+      <h1 id="heading">RecruitHub account</h1>
       <p id="description"></p>
       <p id="status" role="status" aria-live="polite"></p>
       <button id="retry" class="secondary" type="button" hidden>Retry connection</button>
       <form id="account-form" method="post" hidden>
+        <fieldset class="role-picker">
+          <legend id="role-legend">Choose a role</legend>
+          <div class="role-options">
+            <label><input id="role-employer" type="radio" name="role" value="employer" required><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 8h16v12H4z M9 8V5h6v3 M4 12h16"/></svg><strong id="role-employer-title">Employer</strong><small id="role-employer-hint">Post vacancies</small></span></label>
+            <label><input id="role-recruiter" type="radio" name="role" value="recruiter" required><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="8" r="3"/><path d="M4 19v-2a6 6 0 0 1 11-3m3-2v8m-4-4h8"/></svg><strong id="role-recruiter-title">Recruiter</strong><small id="role-recruiter-hint">Refer candidates</small></span></label>
+          </div>
+        </fieldset>
         <label for="email" id="email-label">Email</label>
         <input id="email" type="email" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false">
         <label for="password" id="password-label">Password</label>
