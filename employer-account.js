@@ -9,10 +9,19 @@ const chosen = new URLSearchParams(location.search).get('lang');
 const fromBrowser = navigator.language.split('-')[0];
 const lang = Object.hasOwn(copy, chosen) ? chosen : Object.hasOwn(copy, fromBrowser) ? fromBrowser : 'en';
 const msg = copy[lang].slice();
+const recruiterEntry=new URLSearchParams(location.search).get('role')==='recruiter';
+const roleWords=({
+ru:['Кабинет рекрутера','Демо рекрутера','Открыть кабинет рекрутера','Войди с аккаунтом рекрутера. Если ты новый пользователь, создай отдельный аккаунт.'],
+pl:['Panel rekrutera','Demo rekrutera','Otwórz panel rekrutera','Zaloguj się jako rekruter lub utwórz osobne konto.'],
+en:['Recruiter workspace','Recruiter demo','Open recruiter workspace','Sign in as a recruiter or create a separate account.'],
+uk:['Кабінет рекрутера','Демо рекрутера','Відкрити кабінет рекрутера','Увійди як рекрутер або створи окремий обліковий запис.'],
+ro:['Panoul recrutorului','Demo recrutor','Deschide panoul recrutorului','Intră cu un cont de recrutor sau creează un cont separat.']
+})[lang];
 const recoveryLabels={ru:'Забыли пароль?',pl:'Nie pamiętasz hasła?',en:'Forgot your password?',uk:'Забули пароль?',ro:'Ai uitat parola?'};
 const titles = {ru:'Аккаунт RecruitHub',pl:'Konto RecruitHub',en:'RecruitHub account',uk:'Обліковий запис RecruitHub',ro:'Cont RecruitHub'};
 const workspaceLabels = {ru:'Открыть кабинет',pl:'Otwórz panel',en:'Open workspace',uk:'Відкрити кабінет',ro:'Deschide panoul'};
-msg[0]=titles[lang];
+msg[0]=recruiterEntry?roleWords[0]:titles[lang];
+if(recruiterEntry)msg[1]=roleWords[3];
 const $ = id => document.getElementById(id);
 const form = $('account-form'), account = $('account'), email = $('email'), password = $('password');
 const submit = $('submit'), toggle = $('switch'), signout = $('signout');
@@ -27,8 +36,11 @@ document.title = 'RecruitHub · ' + msg[0];
 signout.textContent = msg[6];
 $('recover').textContent=recoveryLabels[lang];
 $('recover').href='./reset-password.html?lang='+encodeURIComponent(lang);
-$('workspace-link').textContent=workspaceLabels[lang];
-$('workspace-link').href='./market.html?lang='+encodeURIComponent(lang);
+const market='./market.html?lang='+encodeURIComponent(lang);
+$('workspace-link').textContent=recruiterEntry?roleWords[2]:workspaceLabels[lang];
+$('workspace-link').href=market+(recruiterEntry?'&role=recruiter':'');
+$('recruiter-entry').textContent=roleWords[recruiterEntry?1:0];
+$('recruiter-entry').href=market+'&role=recruiter'+(recruiterEntry?'&demo=1':'');
 $('account-note').textContent = ({ru:'Открой кабинет, чтобы выбрать роль и работать с тестовой базой.',pl:'Otwórz panel, wybierz rolę i korzystaj z bazy testowej.',en:'Open the workspace to choose a role and use the test database.',uk:'Відкрий кабінет, обери роль і користуйся тестовою базою.',ro:'Deschide panoul, alege un rol și folosește baza de test.'})[lang];
 function tell(index, error = false) {
   $('status').textContent = index === null ? '' : msg[index];
