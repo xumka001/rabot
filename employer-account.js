@@ -17,6 +17,9 @@ const $ = id => document.getElementById(id);
 const form = $('account-form'), account = $('account'), email = $('email'), password = $('password');
 const submit = $('submit'), toggle = $('switch'), signout = $('signout');
 let client, registration = false, busy = false;
+const retry=$('retry');
+retry.textContent=({ru:'Повторить подключение',pl:'Połącz ponownie',en:'Retry connection',uk:'Повторити підключення',ro:'Reîncearcă conectarea'})[lang];
+const callbackWords=({ru:'Ссылка из письма устарела или уже использована. Если адрес подтверждён, войди с паролем.',pl:'Link z e-maila wygasł lub został już użyty. Jeśli adres jest potwierdzony, zaloguj się hasłem.',en:'The email link has expired or was already used. If your email is confirmed, sign in with your password.',uk:'Посилання з листа застаріло або вже було використане. Якщо адресу підтверджено, увійди з паролем.',ro:'Linkul din e-mail a expirat sau a fost deja folosit. Dacă adresa e confirmată, intră cu parola.'})[lang];
 
 document.documentElement.lang = lang;
 document.title = 'RecruitHub · ' + msg[0];
@@ -110,12 +113,32 @@ signout.addEventListener('click', async () => {
   }
 });
 
+async function fetchAuthConfig(){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),10000);
+ try{
+  const response=await fetch('./employer-auth-config.json',{cache:'no-store',signal:controller.signal});
+  if(!response.ok)throw Error('Auth configuration unavailable');
+  return await response.json();
+ }finally{clearTimeout(timer);}
+}
+function consumeCallbackError(){
+ const url=new URL(location.href), params=new URLSearchParams(url.hash.slice(1));
+ const failed=['error','error_code','error_description'].some(k=>url.searchParams.has(k)||params.has(k));
+ if(failed){
+  for(const key of ['error','error_code','error_description']) url.searchParams.delete(key);
+  url.hash='';history.replaceState(null,'',url.pathname+url.search);
+ }
+ return failed;
+}
+retry.addEventListener('click',start);
 async function start() {
-  tell(14); setMode(false);
+  if(busy)return;
+  retry.hidden=true;
+  const callbackFailed=consumeCallbackError();
+  tell(14); setMode(false);setBusy(true);
   try {
-    const response = await fetch('./employer-auth-config.json', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
-    if (!response.ok) throw new Error('Config unavailable');
-    const config = await response.json();
+    const config = await fetchAuthConfig();
     const loopback = location.hostname === '127.0.0.1' && location.protocol === 'http:' && config.supabaseUrl === location.origin;
     if ((!loopback && !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.supabaseUrl || '')) ||
         !/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.publishableKey || '')) {
@@ -144,8 +167,9 @@ async function start() {
       if (event === 'SIGNED_OUT') { setMode(false); show(null); }
     });
     tell(null);
+    if(callbackFailed&&!data.session){$('status').textContent=callbackWords;$('status').dataset.error='true';}
   } catch {
-    client = null; tell(12, true);
-  }
+    client=null;show(null);retry.hidden=false;tell(12,true);
+  } finally {setBusy(false);if(!client)submit.disabled=true;}
 }
 start();
