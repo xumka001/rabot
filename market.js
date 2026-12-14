@@ -80,15 +80,26 @@ $('logout').textContent=T.signOut;
 $('close').setAttribute('aria-label',T.close);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const params=new URLSearchParams(location.search);
-const recruiterEntry=params.get('role')==='recruiter';
+const preferredRole=['employer','recruiter'].includes(params.get('role'))?params.get('role'):'';
+const recruiterEntry=preferredRole==='recruiter';
 const isDemo=recruiterEntry&&params.get('demo')==='1';
 const accountUrl='./employer-account.html?lang='+encodeURIComponent(lang);
 const employerUrl='./market.html?lang='+encodeURIComponent(lang);
 const recruiterUrl=employerUrl+'&role=recruiter';
 const recruiterDemoUrl=recruiterUrl+'&demo=1';
-const authUrl=accountUrl+(recruiterEntry?'&role=recruiter':'');
+const authUrl=accountUrl+(preferredRole?'&role='+preferredRole:'');
+const accountHome=$('account-home');
+const accountLabels=({ru:['Аккаунт','Войти как рекрутер','Изменить выбор'],pl:['Konto','Zaloguj się jako rekruter','Zmień wybór'],en:['Account','Sign in as a recruiter','Change selection'],uk:['Акаунт','Увійти як рекрутер','Змінити вибір'],ro:['Cont','Conectează-te ca recrutor','Schimbă alegerea']})[lang];
+if(accountHome){accountHome.href=accountUrl;accountHome.textContent=accountLabels[0];}
 const brandLink=document.querySelector('.top .brand');
 if(brandLink)brandLink.href=isDemo?recruiterDemoUrl:recruiterEntry?recruiterUrl:employerUrl;
+const rw=Object.fromEntries(['history','walletNote','fee','gross','net','earnNote','selectVacancy','previewApplication','noHistory','historyUnavailable','credit','debit','after','back','demoBalance','demoNotice','browse'].map((key,i)=>[key,({
+ ru:['История пополнений','Тестовый баланс · без реальных платежей','Комиссия 10%','До комиссии','К получению','Комиссия 10% удерживается с вознаграждения за найм, а не с пополнения.','Выбери вакансию, для которой хочешь предложить кандидата.','Посмотреть пример заявки','Операций пока нет.','Не удалось загрузить историю.','Пополнение','Списание','Баланс после','К вакансиям','Тестовый баланс','Демо: пример баланса и операций в zł. Реальных платежей нет.','Найти вакансию'],
+ pl:['Historia doładowań','Saldo testowe · bez prawdziwych płatności','Prowizja 10%','Przed prowizją','Do otrzymania','Prowizja 10% dotyczy nagrody za zatrudnienie, nie doładowania.','Wybierz ofertę, do której chcesz polecić kandydata.','Zobacz przykładowe zgłoszenie','Nie ma jeszcze operacji.','Nie udało się załadować historii.','Doładowanie','Obciążenie','Saldo po operacji','Wróć do ofert','Saldo testowe','Demo: przykładowe saldo i operacje w zł. Nie ma prawdziwych płatności.','Znajdź ofertę'],
+ en:['Top-up history','Test balance · no real payments','10% fee','Before fee','You receive','The 10% fee applies to the hiring reward, not to top-ups.','Choose the vacancy you want to refer a candidate for.','View sample application','No transactions yet.','Could not load history.','Top-up','Debit','Balance after','Back to vacancies','Test balance','Demo: sample balance and transactions in zł. No real payments.','Find a vacancy'],
+ uk:['Історія поповнень','Тестовий баланс · без реальних платежів','Комісія 10%','До комісії','До отримання','Комісія 10% утримується з винагороди за найм, а не з поповнення.','Обери вакансію, для якої хочеш запропонувати кандидата.','Переглянути приклад заявки','Операцій поки немає.','Не вдалося завантажити історію.','Поповнення','Списання','Залишок після','До вакансій','Тестовий баланс','Демо: приклад балансу й операцій у zł. Реальних платежів немає.','Знайти вакансію'],
+ ro:['Istoric alimentări','Sold de test · fără plăți reale','Comision 10%','Înainte de comision','De încasat','Comisionul de 10% se aplică recompensei pentru angajare, nu alimentării.','Alege oferta pentru care vrei să recomanzi un candidat.','Vezi o candidatură exemplu','Nicio operațiune încă.','Istoricul nu s-a putut încărca.','Alimentare','Debit','Sold după','Înapoi la oferte','Sold de test','Demo: sold și operațiuni exemplu în zł. Nu există plăți reale.','Găsește o ofertă']
+})[lang][i]]));
 const myCandidates=({ru:'Мои кандидаты',pl:'Moi kandydaci',en:'My candidates',uk:'Мої кандидати',ro:'Candidații mei'})[lang];
 const moreActions=({ru:['Действия','Дублировать'],pl:['Działania','Duplikuj'],en:['Actions','Duplicate'],uk:['Дії','Дублювати'],ro:['Acțiuni','Duplică']})[lang];
 const dash=Object.fromEntries(['attention','review','noReplies','fixCompany','connectFirst','ok','showCandidates','allCandidates','newLabel','hiredLabel','loadError','companyAccount','recruiterAccount','separate','recruiterDemo','example','demoNote','signOther','chooseEmployer','sampleTitle','sampleDescription','sampleCandidate'].map((key,i)=>[key,({
@@ -102,8 +113,14 @@ const demoUrl=document.body.dataset.demoPath||'./index.html';
 const pageSize=24;
 let client,user,profile,tab='jobs',page=0,city='',busy=false,rows=[],favorites=new Set();
 let dialogAction,dialogInvoker,company=null;
-let counts=null, refJob='', refNew=false, noReplies=false;
-const reward=new Intl.NumberFormat(lang,{style:'currency',currency:'PLN',maximumFractionDigits:0});
+let counts=null, refJob='', refNew=false, noReplies=false, choosingVacancy=false;
+const amountNumber=new Intl.NumberFormat(lang,{maximumFractionDigits:2});
+const money=n=>amountNumber.format(n)+' zł';
+const feeParts=amount=>{
+ const gross=Math.round(Number(amount)*100),fee=Math.round(gross/10);
+ return {fee:fee/100,net:(gross-fee)/100};
+};
+T.reward=T.reward.replace('PLN','zł');
 const localDate=new Intl.DateTimeFormat(lang,{dateStyle:'short',timeStyle:'short'});
 
 function status(message='',error=false,element=$('status')){
@@ -128,10 +145,34 @@ function icon(key){
  const path=iconPaths[key];
  return path?'<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="'+path+'"/></svg>':'';
 }
-const balanceNumber=new Intl.NumberFormat(lang);
 function recruiterBalance(value){
- return '<div class="balance-card" aria-label="'+esc(designWords[1])+'">'+icon('wallet')+'<div><span class="balance-label">'+esc(designWords[1])+':</span>'+
- (value===null?'<span class="balance-value unavailable">'+esc(designWords[3])+'</span>':'<strong class="balance-value">'+esc(balanceNumber.format(value))+' <small>'+esc(designWords[2])+'</small></strong>')+'</div></div>';
+ return '<section class="recruiter-wallet panel" aria-label="'+esc(rw.demoBalance)+'"><div class="wallet-amount">'+icon('wallet')+'<div><span class="balance-label">'+esc(designWords[1])+':</span>'+
+ (value===null?'<span class="balance-value unavailable">'+esc(designWords[3])+'</span>':'<strong class="balance-value">'+esc(money(value))+'</strong>')+
+ '<p class="hint">'+esc(rw.walletNote)+'</p></div></div><div class="wallet-actions">'+
+ button(rw.history,'tab','wallet','secondary','aria-current="'+(tab==='wallet'?'page':'false')+'"','referrals')+'</div></section>';
+}
+const sampleHistory=[
+ {created_at:'2026-12-14T08:20:00+01:00',signed_amount:-25,balance_after:125},
+ {created_at:'2026-12-13T16:15:00+01:00',signed_amount:150,balance_after:150}
+];
+async function loadRecruiterHistory(){
+ if(isDemo)return sampleHistory;
+ try{
+  const {data,error}=await client.rpc('rh_recruiter_demo_history');
+  return !error&&Array.isArray(data)?data:null;
+ }catch{return null;}
+}
+function walletHistory(items){
+ const list=items?.map(r=>{
+  const date=new Date(r.created_at),value=Number(r.signed_amount),after=Number(r.balance_after);
+  if(!Number.isFinite(date.getTime())||!Number.isSafeInteger(value)||!Number.isSafeInteger(after))return '';
+  const credit=value>0;
+  return '<li><div><strong>'+esc(credit?rw.credit:rw.debit)+'</strong><time datetime="'+esc(r.created_at)+'">'+esc(localDate.format(date))+
+  '</time></div><div><strong class="'+(credit?'credited':'debited')+'">'+esc((credit?'+':'')+money(value))+
+  '</strong><span>'+esc(rw.after)+': '+esc(money(after))+'</span></div></li>';
+ }).filter(Boolean).join('');
+ return '<section class="wallet-history panel"><h2>'+esc(rw.history)+'</h2><p class="hint">'+esc(rw.earnNote)+'</p>'+
+ (list?'<ul>'+list+'</ul>':'<p class="hint">'+esc(items===null?rw.historyUnavailable:rw.noHistory)+'</p>')+'</section>';
 }
 async function loadRecruiterBalance(){
  try{
@@ -179,11 +220,14 @@ async function loadClient(){
 }
 function showSignIn(){
  user=null;profile=null;company=null;rows=[];favorites.clear();if($('dialog').open)$('dialog').close();
- $('logout').hidden=true;$('app').innerHTML='<section class="panel onboard"><h1>'+esc(T.auth)+'</h1><div class="actions">'+makeLink(authUrl,T.signIn)+makeLink(recruiterEntry?recruiterDemoUrl:recruiterUrl,recruiterEntry?dash.recruiterDemo:dash.recruiterAccount,'link secondary')+(recruiterEntry?'':makeLink(demoUrl,T.preview,'link secondary'))+'</div></section>';
+ $('logout').hidden=true;if(accountHome)accountHome.hidden=true;$('app').innerHTML='<section class="panel onboard"><h1>'+esc(T.auth)+'</h1><div class="actions">'+makeLink(authUrl,T.signIn)+makeLink(recruiterEntry?recruiterDemoUrl:demoUrl,recruiterEntry?dash.recruiterDemo:T.preview,'link secondary')+'</div></section>';
 }
 function roleScreen(){
- $('app').innerHTML='<section class="panel onboard"><h1>'+esc(T.choose)+'</h1><p>'+esc(T.chooseHelp)+'</p><form id="role-form" class="form-grid">'+
- input(T.name,'display_name',{max:100,wide:true})+'<label class="wide">'+esc(T.choose)+'<select name="role" required><option value="">—</option><option value="employer">'+esc(T.employer)+'</option><option value="recruiter"'+(recruiterEntry?' selected':'')+'>'+esc(T.recruiter)+'</option></select></label>'+
+ const choice=preferredRole?'<div class="wide onboarding-role"><strong>'+esc(T[preferredRole])+'</strong>'+makeLink(employerUrl,accountLabels[2],'link secondary')+
+ '<input type="hidden" name="role" value="'+preferredRole+'"></div>':
+ '<label class="wide">'+esc(T.choose)+'<select name="role" required><option value="">—</option><option value="employer">'+esc(T.employer)+'</option><option value="recruiter">'+esc(T.recruiter)+'</option></select></label>';
+ $('app').innerHTML='<section class="panel onboard"><h1>'+esc(preferredRole?T.start:T.choose)+'</h1><p>'+esc(T.chooseHelp)+'</p><form id="role-form" class="form-grid">'+
+ input(T.name,'display_name',{max:100,wide:true})+choice+
  '<button class="primary wide">'+esc(T.start)+'</button></form></section>';
  $('role-form').addEventListener('submit',async e=>{
    e.preventDefault();if(busy)return;const d=Object.fromEntries(new FormData(e.target));if(d.display_name.trim().length<2){status(T.failure,true);return;}
@@ -202,14 +246,16 @@ function recruiterGate(){
 function cardJob(j){
  const isEmployer=profile.role==='employer', canEdit=tab==='jobs'&&j.employer_id===user.id&&j.status!=='archived', saved=favorites.has(j.id);
  const stats=isEmployer&&tab==='jobs'?counts?.byJob.get(j.id):null;
+ const payout=isEmployer?null:feeParts(j.reward_pln);
  const options=isEmployer?(tab==='jobs'?button(dash.showCandidates,'job-candidates',j.id,'secondary','','referrals')+
    (canEdit&&j.status==='draft'&&company?.verification_status==='verified'?button(T.publish,'publish',j.id,'primary','','publish'):'')+
    '<details class="job-menu"><summary><span aria-hidden="true">⋯</span> '+esc(moreActions[0])+'</summary><div class="job-menu-items">'+
    (canEdit?button(T.edit,'edit',j.id,'quiet','','edit'):'')+
    button(moreActions[1],'duplicate',j.id,'quiet')+(canEdit?button(T.archive,'archive',j.id,'quiet'):'')+'</div></details>':''):
-   (isDemo?'':button(T.propose,'refer',j.id,'primary')+button(saved?T.saved:T.favorite,'favorite',j.id,'secondary','aria-pressed="'+saved+'"'));
+   (isDemo?button(rw.previewApplication,'demo-candidate',j.id,'secondary','','referrals'):button(T.propose,'refer',j.id,'primary','','referrals')+button(saved?T.saved:T.favorite,'favorite',j.id,'secondary','aria-pressed="'+saved+'"'));
  return '<article class="card"><div class="meta">'+esc(j.company)+' · '+esc(j.city)+(isEmployer?' <span class="badge">'+esc(T[j.status])+'</span>':'')+'</div>'+
- '<h3>'+esc(j.title)+'</h3><div class="meta"><span class="reward">'+esc(reward.format(j.reward_pln))+'</span><span>· '+esc(T.openings)+': '+esc(j.openings)+'</span><span>· '+esc(T.days)+': '+esc(j.payout_days)+'</span></div>'+
+ '<h3>'+esc(j.title)+'</h3><div class="meta"><span class="reward">'+(payout?esc(rw.gross)+': ':'')+esc(money(j.reward_pln))+'</span><span>· '+esc(T.openings)+': '+esc(j.openings)+'</span><span>· '+esc(T.days)+': '+esc(j.payout_days)+'</span></div>'+
+ (payout?'<div class="candidate-payout"><div><small>'+esc(rw.net)+'</small><strong>'+esc(money(payout.net))+'</strong></div><div><small>'+esc(rw.fee)+'</small><span>'+esc('−'+money(payout.fee))+'</span></div></div>':'')+
  (stats?'<div class="job-counts"><span>'+esc(dash.hiredLabel)+' <strong>'+formatCount(stats.hired)+' / '+formatCount(j.openings)+'</strong></span><span class="'+(stats.submitted?'has-new':'')+'">'+esc(dash.newLabel)+' <strong>'+formatCount(stats.submitted)+'</strong></span></div>':'')+
  '<details><summary>'+esc(T.detail)+'</summary><p class="description">'+esc(j.description)+'</p></details>'+(options?'<div class="actions">'+options+'</div>':'')+'</article>';
 }
@@ -271,8 +317,10 @@ async function render(){
  if(!profile){roleScreen();return;}
  status(T.loading);
  const recruiter=profile.role==='recruiter', ownJobs=!recruiter&&tab==='jobs';
- let q, data, balance, more=false, jobTitle='';
- if(isDemo){
+ let q, data, balance, more=false, jobTitle='',history=null;
+ if(recruiter&&tab==='wallet'){
+   [balance,history]=await Promise.all([isDemo?125:loadRecruiterBalance(),loadRecruiterHistory()]);data=[];
+ }else if(isDemo){
    favorites=new Set(['sample1']);
    const cityKey=city.toLocaleLowerCase(lang);
    data=tab==='referrals'?sampleRefs:sampleJobs.filter(j=>(tab!=='favorites'||favorites.has(j.id))&&(!cityKey||j.city.toLocaleLowerCase(lang).includes(cityKey)));
@@ -314,13 +362,16 @@ async function render(){
  const scope=!recruiter&&tab!=='referrals'?'<p class="hint workspace-scope">'+esc(ownerWords[tab==='alljobs'?2:1])+'</p>':'';
  const filterLabel=refJob?jobTitle:refNew?dash.review:noReplies?dash.noReplies:'';
  const chip=filterLabel?'<div class="filter-context"><strong>'+esc(filterLabel)+'</strong>'+button(T.clear,'clear-scope')+'</div>':'';
- const filters=tab!=='referrals'&&!noReplies?'<form class="filters" id="city-filter">'+input(T.cityFilter,'city',{max:60,value:city}).replace(' required','')+'<div class="actions" style="align-self:end">'+
+ const filters=tab!=='referrals'&&tab!=='wallet'&&!noReplies?'<form class="filters" id="city-filter">'+input(T.cityFilter,'city',{max:60,value:city}).replace(' required','')+'<div class="actions" style="align-self:end">'+
  '<button class="secondary">'+esc(T.filter)+'</button>'+button(T.clear,'clear')+'</div></form>':'';
- $('app').innerHTML='<section class="intro panel"><div><p class="hint">'+esc(T[profile.role])+'</p><h1>'+esc(profile.display_name)+'</h1></div>'+
- (recruiter?recruiterBalance(balance):button(T.add,'add','','primary','','plus'))+'</section>'+(ownJobs?attention():'')+(!recruiter?companyBanner():'')+'<nav class="tabs" aria-label="'+esc(T.jobs)+'">'+
- tabs.map(([k,label])=>button(label,'tab',k,'secondary','aria-current="'+(tab===k?'page':'false')+'"',k)).join('')+'</nav>'+scope+chip+filters+
- (rows.length?'<div class="grid">'+rows.map(tab==='referrals'?cardRef:cardJob).join('')+'</div>':'<p class="empty panel">'+esc(ownJobs&&!city&&!noReplies?ownerWords[3]:T.empty)+'</p>')+
- ((page||more)?'<div class="pager">'+(page?button(T.back,'previous'):'')+'<span>'+String(page+1)+'</span>'+(more?button(T.next,'next'):'')+'</div>':'')+(!recruiter?'<p class="workspace-footer">'+makeLink(recruiterUrl,dash.recruiterAccount,'link secondary')+'</p>':isDemo?'<p class="workspace-footer">'+makeLink(recruiterUrl,dash.recruiterAccount,'link secondary')+'</p>':'');
+ const chooseHint=recruiter&&choosingVacancy&&tab==='jobs'?'<p class="choose-vacancy panel" tabindex="-1">'+esc(rw.selectVacancy)+'</p>':'';
+ $('app').innerHTML='<section class="intro panel'+(recruiter?' recruiter-intro':'')+'"><div><p class="hint">'+esc(T[profile.role])+'</p><h1>'+esc(profile.display_name)+'</h1></div>'+
+ (recruiter?button(T.propose,'choose-vacancy','','primary','','plus'):button(T.add,'add','','primary','','plus'))+'</section>'+
+ (recruiter?recruiterBalance(balance):'')+(ownJobs?attention():'')+(!recruiter?companyBanner():'')+'<nav class="tabs" aria-label="'+esc(T.jobs)+'">'+
+ tabs.map(([k,label])=>button(label,'tab',k,'secondary','aria-current="'+(tab===k?'page':'false')+'"',k)).join('')+'</nav>'+scope+chip+chooseHint+filters+
+ (tab==='wallet'?walletHistory(history):(rows.length?'<div class="grid">'+rows.map(tab==='referrals'?cardRef:cardJob).join('')+'</div>':'<p class="empty panel">'+esc(ownJobs&&!city&&!noReplies?ownerWords[3]:T.empty)+'</p>'))+
+ ((page||more)?'<div class="pager">'+(page?button(T.back,'previous'):'')+'<span>'+String(page+1)+'</span>'+(more?button(T.next,'next'):'')+'</div>':'')+
+ (isDemo?'<p class="workspace-footer">'+makeLink(authUrl,accountLabels[1],'link')+'</p>':'');
  status('');
 }
 function openDialog(title,controls,cb,submit=T.save){
@@ -372,21 +423,29 @@ function refer(j){
  const fields='<p class="hint wide">'+esc(j.title)+'</p>'+input(T.candidate,'candidate_name',{max:140,wide:true})+
  input(T.email,'candidate_email',{type:'email',max:254,wide:true})+
  '<label class="check wide"><input type="checkbox" name="candidate_consent" required><span>'+esc(T.consent)+'</span></label>';
- openDialog(T.propose,fields,async d=>{must(await client.from('rh_referrals').insert({job_id:j.id,candidate_name:d.candidate_name.trim(),candidate_email:d.candidate_email.trim(),candidate_consent:d.candidate_consent==='on'}).select('id').single());tab='referrals';page=0;},T.send);
+ openDialog(T.propose,fields,async d=>{must(await client.from('rh_referrals').insert({job_id:j.id,candidate_name:d.candidate_name.trim(),candidate_email:d.candidate_email.trim(),candidate_consent:d.candidate_consent==='on'}).select('id').single());tab='referrals';page=0;choosingVacancy=false;},T.send);
 }
 function setJobStatus(j,next){return client.from('rh_jobs').update(next==='published'?{status:next,company:company.company_name}:{status:next}).eq('id',j.id).eq('status',j.status).select('id').single();}
 async function handler(b){
  const {act,id,next}=b.dataset;
  if(act==='close'){$('dialog').close();return;}
  if(busy||!profile)return;
- if(isDemo&&!['tab','clear','previous','next'].includes(act))return;
+ if(isDemo&&!['tab','clear','previous','next','choose-vacancy','demo-candidate'].includes(act))return;
  const item=rows.find(x=>x.id===id);
  busy=true;b.disabled=true;
  try{
    if(act==='switch-account'&&recruiterEntry&&profile.role==='employer'){
      must(await client.auth.signOut({scope:'local'}));location.assign(authUrl);return;
    }
-   if(act==='tab'){tab=id;page=0;city='';refJob='';refNew=false;noReplies=false;await render();}
+   if(act==='tab'&&['jobs','alljobs','referrals','favorites','wallet'].includes(id)){tab=id;page=0;city='';refJob='';refNew=false;noReplies=false;choosingVacancy=false;await render();if(id==='wallet')$('app').querySelector('.wallet-history')?.scrollIntoView({block:'nearest'});}
+   if(act==='choose-vacancy'&&profile.role==='recruiter'){
+     tab='jobs';page=0;city='';choosingVacancy=true;await render();
+     const prompt=$('app').querySelector('.choose-vacancy');
+     prompt?.focus({preventScroll:true});prompt?.scrollIntoView({block:'nearest'});
+   }
+   if(act==='demo-candidate'&&isDemo&&item){
+     openDialog(rw.previewApplication,'<div class="wide"><strong>'+esc(item.title)+'</strong><p>'+esc(dash.sampleCandidate)+'</p><p class="hint">'+esc(T.consent)+'</p></div>',null);
+   }
    if(act==='clear-scope'){refJob='';refNew=false;noReplies=false;page=0;await render();$('app').querySelector('[aria-current=page]')?.focus();}
    if(profile.role==='employer'&&(act==='new-candidates'||act==='no-replies'||(act==='job-candidates'&&item?.employer_id===user.id))){
      tab=act==='no-replies'?'jobs':'referrals';refJob=act==='job-candidates'?id:'';refNew=act==='new-candidates';noReplies=act==='no-replies';page=0;city='';
@@ -449,7 +508,7 @@ async function start(){
  try{
    if(isDemo){
      document.title='RecruitHub · '+dash.recruiterDemo;
-     $('environment').textContent=dash.demoNote;
+     $('environment').textContent=rw.demoNotice;
      user={id:'demo-local'};profile={role:'recruiter',display_name:dash.example};
      await render();return;
    }
@@ -458,7 +517,7 @@ async function start(){
    if(!session){showSignIn();status('');return;}
    user=must(await client.auth.getUser()).user;
    if(!user){showSignIn();status('');return;}
-   $('logout').hidden=false;
+   $('logout').hidden=false;if(accountHome)accountHome.hidden=false;
    client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){showSignIn();status('');}});
    profile=must(await client.from('rh_profiles').select('id,role,display_name').eq('id',user.id).maybeSingle());
    if(recruiterEntry&&profile?.role==='employer'){recruiterGate();return;}
