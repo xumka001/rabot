@@ -102,12 +102,12 @@ const rw=Object.fromEntries(['history','walletNote','fee','gross','net','earnNot
 })[lang][i]]));
 const myCandidates=({ru:'Мои кандидаты',pl:'Moi kandydaci',en:'My candidates',uk:'Мої кандидати',ro:'Candidații mei'})[lang];
 const moreActions=({ru:['Действия','Дублировать'],pl:['Działania','Duplikuj'],en:['Actions','Duplicate'],uk:['Дії','Дублювати'],ro:['Acțiuni','Duplică']})[lang];
-const dash=Object.fromEntries(['attention','review','noReplies','fixCompany','connectFirst','ok','showCandidates','allCandidates','newLabel','hiredLabel','loadError','companyAccount','recruiterAccount','separate','recruiterDemo','example','demoNote','signOther','chooseEmployer','sampleTitle','sampleDescription','sampleCandidate'].map((key,i)=>[key,({
- ru:['Требует внимания','Ждут решения','Вакансии без откликов','Исправить данные компании','Подключить компанию для публикации','Сейчас ничего не требует внимания.','Смотреть кандидатов','Все кандидаты','Новые','Нанято','Не удалось загрузить счётчики.','Кабинет работодателя','Кабинет рекрутера','Ты вошёл как работодатель. Для работы рекрутером нужен отдельный аккаунт. Твой кабинет и вакансии не изменятся.','Посмотреть демо рекрутера','Пример кабинета','Демо: вымышленные данные и тестовые баллы. Изменения не сохраняются.','Войти другим аккаунтом','Выбрать роль вручную','Сотрудник склада','Сборка и упаковка заказов. Дневная смена.','Алексей · пример'],
- pl:['Wymaga uwagi','Czekają na decyzję','Oferty bez zgłoszeń','Popraw dane firmy','Dodaj firmę, aby publikować','Na razie nic nie wymaga uwagi.','Zobacz kandydatów','Wszyscy kandydaci','Nowe','Zatrudniono','Nie udało się załadować liczników.','Panel pracodawcy','Panel rekrutera','Jesteś zalogowany jako pracodawca. Rekruter potrzebuje osobnego konta. Twoje oferty się nie zmienią.','Zobacz demo rekrutera','Przykładowy panel','Demo: fikcyjne dane i punkty testowe. Zmiany nie są zapisywane.','Zaloguj się na inne konto','Wybierz rolę ręcznie','Pracownik magazynu','Kompletowanie i pakowanie zamówień. Zmiana dzienna.','Aleks · przykład'],
- en:['Needs attention','Awaiting review','Vacancies without referrals','Correct company details','Connect a company to publish','Nothing needs attention right now.','View candidates','All candidates','New','Hired','Could not load counts.','Employer workspace','Recruiter workspace','You’re signed in as an employer. Recruiters need a separate account. Your workspace and vacancies won’t change.','View recruiter demo','Sample workspace','Demo: fictional data and test points. Changes are not saved.','Sign in with another account','Choose a role manually','Warehouse associate','Pick and pack orders. Day shift.','Alex · sample'],
- uk:['Потребує уваги','Чекають на рішення','Вакансії без відгуків','Виправити дані компанії','Підключити компанію для публікації','Наразі нічого не потребує уваги.','Переглянути кандидатів','Усі кандидати','Нові','Працевлаштовано','Не вдалося завантажити лічильники.','Кабінет роботодавця','Кабінет рекрутера','Ти увійшов як роботодавець. Для роботи рекрутером потрібен окремий обліковий запис. Твої вакансії не зміняться.','Переглянути демо рекрутера','Приклад кабінету','Демо: вигадані дані та тестові бали. Зміни не зберігаються.','Увійти в інший обліковий запис','Обрати роль вручну','Працівник складу','Збирання й пакування замовлень. Денна зміна.','Олексій · приклад'],
- ro:['Necesită atenție','Așteaptă o decizie','Oferte fără candidaturi','Corectează datele companiei','Adaugă o companie pentru a publica','Momentan nimic nu necesită atenție.','Vezi candidații','Toți candidații','Noi','Angajați','Nu s-au putut încărca numerele.','Panoul angajatorului','Panoul recrutorului','Ești conectat ca angajator. Recrutorii au nevoie de un cont separat. Ofertele tale nu se schimbă.','Vezi demo-ul recrutorului','Exemplu de panou','Demo: date fictive și puncte de test. Modificările nu se salvează.','Intră în alt cont','Alege rolul manual','Lucrător în depozit','Pregătește și ambalează comenzi. Tură de zi.','Alex · exemplu']
+const dash=Object.fromEntries(['attention','review','noReplies','fixCompany','connectFirst','ok','showCandidates','allCandidates','newLabel','hiredLabel','loadError','recruiterAccount','recruiterDemo','example','demoNote','sampleTitle','sampleDescription','sampleCandidate'].map((key,i)=>[key,({
+ ru:['Требует внимания','Ждут решения','Вакансии без откликов','Исправить данные компании','Подключить компанию для публикации','Сейчас ничего не требует внимания.','Смотреть кандидатов','Все кандидаты','Новые','Нанято','Не удалось загрузить счётчики.','Кабинет рекрутера','Посмотреть демо рекрутера','Пример кабинета','Демо: вымышленные данные и тестовые баллы. Изменения не сохраняются.','Сотрудник склада','Сборка и упаковка заказов. Дневная смена.','Алексей · пример'],
+ pl:['Wymaga uwagi','Czekają na decyzję','Oferty bez zgłoszeń','Popraw dane firmy','Dodaj firmę, aby publikować','Na razie nic nie wymaga uwagi.','Zobacz kandydatów','Wszyscy kandydaci','Nowe','Zatrudniono','Nie udało się załadować liczników.','Panel rekrutera','Zobacz demo rekrutera','Przykładowy panel','Demo: fikcyjne dane i punkty testowe. Zmiany nie są zapisywane.','Pracownik magazynu','Kompletowanie i pakowanie zamówień. Zmiana dzienna.','Aleks · przykład'],
+ en:['Needs attention','Awaiting review','Vacancies without referrals','Correct company details','Connect a company to publish','Nothing needs attention right now.','View candidates','All candidates','New','Hired','Could not load counts.','Recruiter workspace','View recruiter demo','Sample workspace','Demo: fictional data and test points. Changes are not saved.','Warehouse associate','Pick and pack orders. Day shift.','Alex · sample'],
+ uk:['Потребує уваги','Чекають на рішення','Вакансії без відгуків','Виправити дані компанії','Підключити компанію для публікації','Наразі нічого не потребує уваги.','Переглянути кандидатів','Усі кандидати','Нові','Працевлаштовано','Не вдалося завантажити лічильники.','Кабінет рекрутера','Переглянути демо рекрутера','Приклад кабінету','Демо: вигадані дані та тестові бали. Зміни не зберігаються.','Працівник складу','Збирання й пакування замовлень. Денна зміна.','Олексій · приклад'],
+ ro:['Necesită atenție','Așteaptă o decizie','Oferte fără candidaturi','Corectează datele companiei','Adaugă o companie pentru a publica','Momentan nimic nu necesită atenție.','Vezi candidații','Toți candidații','Noi','Angajați','Nu s-au putut încărca numerele.','Panoul recrutorului','Vezi demo-ul recrutorului','Exemplu de panou','Demo: date fictive și puncte de test. Modificările nu se salvează.','Lucrător în depozit','Pregătește și ambalează comenzi. Tură de zi.','Alex · exemplu']
 })[lang][i]]));
 const demoUrl=document.body.dataset.demoPath||'./index.html';
 const pageSize=24;
@@ -236,12 +236,6 @@ function roleScreen(){
    catch(err){status(errorCopy(err),true);}
    finally{busy=false;b.disabled=false;}
  });
-}
-function recruiterGate(){
- $('app').innerHTML='<section class="panel onboard"><h1>'+esc(dash.recruiterAccount)+'</h1><p>'+esc(dash.separate)+'</p><div class="actions">'+
- makeLink(recruiterDemoUrl,dash.recruiterDemo)+makeLink(employerUrl,dash.companyAccount,'link secondary')+
- button(dash.signOther,'switch-account')+'</div></section>';
- status('');
 }
 function cardJob(j){
  const isEmployer=profile.role==='employer', canEdit=tab==='jobs'&&j.employer_id===user.id&&j.status!=='archived', saved=favorites.has(j.id);
@@ -434,9 +428,6 @@ async function handler(b){
  const item=rows.find(x=>x.id===id);
  busy=true;b.disabled=true;
  try{
-   if(act==='switch-account'&&recruiterEntry&&profile.role==='employer'){
-     must(await client.auth.signOut({scope:'local'}));location.assign(authUrl);return;
-   }
    if(act==='tab'&&['jobs','alljobs','referrals','favorites','wallet'].includes(id)){tab=id;page=0;city='';refJob='';refNew=false;noReplies=false;choosingVacancy=false;await render();if(id==='wallet')$('app').querySelector('.wallet-history')?.scrollIntoView({block:'nearest'});}
    if(act==='choose-vacancy'&&profile.role==='recruiter'){
      tab='jobs';page=0;city='';choosingVacancy=true;await render();
@@ -520,7 +511,7 @@ async function start(){
    $('logout').hidden=false;if(accountHome)accountHome.hidden=false;
    client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){showSignIn();status('');}});
    profile=must(await client.from('rh_profiles').select('id,role,display_name').eq('id',user.id).maybeSingle());
-   if(recruiterEntry&&profile?.role==='employer'){recruiterGate();return;}
+   if(recruiterEntry&&profile?.role==='employer'){location.replace(recruiterDemoUrl);return;}
    if(recruiterEntry)document.title='RecruitHub · '+dash.recruiterAccount;
    status('');await render();
  }catch(e){status(errorCopy(e),true);if(!user)showSignIn();}
