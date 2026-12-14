@@ -47,7 +47,17 @@ function setBusy(value) {
   for (const control of [email, password, submit, toggle, signout]) control.disabled = value;
   form.setAttribute('aria-busy', String(value));
 }
+let adminAccessVersion=0;
 function show(user) {
+  const adminLink=$('account-admin');
+  const version=++adminAccessVersion;
+  adminLink.hidden=true;
+  if(user&&client){
+    adminLink.textContent=({ru:'Админ-панель',pl:'Panel administratora',en:'Admin panel',uk:'Панель адміністратора',ro:'Panou administrator'})[lang];
+    void client.rpc('rh_admin_access').then(({data,error})=>{
+      if(version===adminAccessVersion&&!error&&data===true)adminLink.hidden=false;
+    }).catch(()=>{});
+  }
   account.hidden = !user;
   form.hidden = Boolean(user);
   $('identity').textContent = user?.email || '';
