@@ -137,3 +137,31 @@ button.attention-item{display:flex;justify-content:flex-start;min-height:48px;wi
 .job-menu-items button{border:1px solid #354c62}
 .workspace-footer{margin:14px 0 2px}
 @media(max-width:500px){.attention-item span{font-size:.875rem}.job-counts span{padding-inline:6px}}
+
+.onboarding-role{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.account-links #account-home{padding-inline:9px;font-size:.84rem}
+
+.recruiter-intro{border-color:#37536d;background:#192a3b}
+.recruiter-wallet{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px;border-color:#3a5771;background:#17283a}
+.wallet-amount{display:flex;align-items:flex-start;gap:11px}
+.wallet-amount>.ui-icon{padding:9px;width:40px;height:40px;flex:0 0 40px;color:#c7e4ff;background:#263f59;border-radius:10px}
+.wallet-amount .balance-value{display:block;font-size:clamp(1.3rem,4vw,1.8rem);font-variant-numeric:tabular-nums}
+.wallet-amount .hint{margin:2px 0 0}
+.wallet-actions button{min-height:44px}
+.wallet-actions button[aria-current=page]{background:#244766;border-color:#7fa8cc}
+.wallet-history h2{margin-bottom:5px}
+.wallet-history ul{padding:0;margin:13px 0 0;list-style:none}
+.wallet-history li{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid #3b5064}
+.wallet-history li div{display:grid;gap:3px}
+.wallet-history li div+div{text-align:right}
+.wallet-history li time,.wallet-history li span{color:#bdcfe1;font-size:.82rem}
+.wallet-history .credited{color:#75e3b1}.wallet-history .debited{color:#ffc1a8}
+.candidate-payout{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;background:#182f42;border:1px solid #365673;border-radius:8px}
+.candidate-payout div{display:grid;gap:1px}.candidate-payout div+div{text-align:right}
+.candidate-payout small{color:#bfd2e7;font-size:.8rem}.candidate-payout strong{color:#ccf0ff}
+.choose-vacancy{padding:9px 12px;border-color:#567a9b;background:#20384e;margin-block:0 10px}
+@media(max-width:500px){
+ .recruiter-intro .primary{max-width:none;flex-basis:100%}
+ .wallet-actions{flex:1 0 100%}
+ .wallet-actions button{width:100%;justify-content:center}
+}
