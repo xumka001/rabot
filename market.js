@@ -79,11 +79,30 @@ $('environment').textContent=T.environment;
 $('logout').textContent=T.signOut;
 $('close').setAttribute('aria-label',T.close);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const authUrl='./employer-account.html?lang='+encodeURIComponent(lang);
+const params=new URLSearchParams(location.search);
+const recruiterEntry=params.get('role')==='recruiter';
+const isDemo=recruiterEntry&&params.get('demo')==='1';
+const accountUrl='./employer-account.html?lang='+encodeURIComponent(lang);
+const employerUrl='./market.html?lang='+encodeURIComponent(lang);
+const recruiterUrl=employerUrl+'&role=recruiter';
+const recruiterDemoUrl=recruiterUrl+'&demo=1';
+const authUrl=accountUrl+(recruiterEntry?'&role=recruiter':'');
+const brandLink=document.querySelector('.top .brand');
+if(brandLink)brandLink.href=isDemo?recruiterDemoUrl:recruiterEntry?recruiterUrl:employerUrl;
+const myCandidates=({ru:'Мои кандидаты',pl:'Moi kandydaci',en:'My candidates',uk:'Мої кандидати',ro:'Candidații mei'})[lang];
+const moreActions=({ru:['Действия','Дублировать'],pl:['Działania','Duplikuj'],en:['Actions','Duplicate'],uk:['Дії','Дублювати'],ro:['Acțiuni','Duplică']})[lang];
+const dash=Object.fromEntries(['attention','review','noReplies','fixCompany','connectFirst','ok','showCandidates','allCandidates','newLabel','hiredLabel','loadError','companyAccount','recruiterAccount','separate','recruiterDemo','example','demoNote','signOther','chooseEmployer','sampleTitle','sampleDescription','sampleCandidate'].map((key,i)=>[key,({
+ ru:['Требует внимания','Ждут решения','Вакансии без откликов','Исправить данные компании','Подключить компанию для публикации','Сейчас ничего не требует внимания.','Смотреть кандидатов','Все кандидаты','Новые','Нанято','Не удалось загрузить счётчики.','Кабинет работодателя','Кабинет рекрутера','Ты вошёл как работодатель. Для работы рекрутером нужен отдельный аккаунт. Твой кабинет и вакансии не изменятся.','Посмотреть демо рекрутера','Пример кабинета','Демо: вымышленные данные и тестовые баллы. Изменения не сохраняются.','Войти другим аккаунтом','Выбрать роль вручную','Сотрудник склада','Сборка и упаковка заказов. Дневная смена.','Алексей · пример'],
+ pl:['Wymaga uwagi','Czekają na decyzję','Oferty bez zgłoszeń','Popraw dane firmy','Dodaj firmę, aby publikować','Na razie nic nie wymaga uwagi.','Zobacz kandydatów','Wszyscy kandydaci','Nowe','Zatrudniono','Nie udało się załadować liczników.','Panel pracodawcy','Panel rekrutera','Jesteś zalogowany jako pracodawca. Rekruter potrzebuje osobnego konta. Twoje oferty się nie zmienią.','Zobacz demo rekrutera','Przykładowy panel','Demo: fikcyjne dane i punkty testowe. Zmiany nie są zapisywane.','Zaloguj się na inne konto','Wybierz rolę ręcznie','Pracownik magazynu','Kompletowanie i pakowanie zamówień. Zmiana dzienna.','Aleks · przykład'],
+ en:['Needs attention','Awaiting review','Vacancies without referrals','Correct company details','Connect a company to publish','Nothing needs attention right now.','View candidates','All candidates','New','Hired','Could not load counts.','Employer workspace','Recruiter workspace','You’re signed in as an employer. Recruiters need a separate account. Your workspace and vacancies won’t change.','View recruiter demo','Sample workspace','Demo: fictional data and test points. Changes are not saved.','Sign in with another account','Choose a role manually','Warehouse associate','Pick and pack orders. Day shift.','Alex · sample'],
+ uk:['Потребує уваги','Чекають на рішення','Вакансії без відгуків','Виправити дані компанії','Підключити компанію для публікації','Наразі нічого не потребує уваги.','Переглянути кандидатів','Усі кандидати','Нові','Працевлаштовано','Не вдалося завантажити лічильники.','Кабінет роботодавця','Кабінет рекрутера','Ти увійшов як роботодавець. Для роботи рекрутером потрібен окремий обліковий запис. Твої вакансії не зміняться.','Переглянути демо рекрутера','Приклад кабінету','Демо: вигадані дані та тестові бали. Зміни не зберігаються.','Увійти в інший обліковий запис','Обрати роль вручну','Працівник складу','Збирання й пакування замовлень. Денна зміна.','Олексій · приклад'],
+ ro:['Necesită atenție','Așteaptă o decizie','Oferte fără candidaturi','Corectează datele companiei','Adaugă o companie pentru a publica','Momentan nimic nu necesită atenție.','Vezi candidații','Toți candidații','Noi','Angajați','Nu s-au putut încărca numerele.','Panoul angajatorului','Panoul recrutorului','Ești conectat ca angajator. Recrutorii au nevoie de un cont separat. Ofertele tale nu se schimbă.','Vezi demo-ul recrutorului','Exemplu de panou','Demo: date fictive și puncte de test. Modificările nu se salvează.','Intră în alt cont','Alege rolul manual','Lucrător în depozit','Pregătește și ambalează comenzi. Tură de zi.','Alex · exemplu']
+})[lang][i]]));
 const demoUrl=document.body.dataset.demoPath||'./index.html';
 const pageSize=24;
 let client,user,profile,tab='jobs',page=0,city='',busy=false,rows=[],favorites=new Set();
 let dialogAction,dialogInvoker,company=null;
+let counts=null, refJob='', refNew=false, noReplies=false;
 const reward=new Intl.NumberFormat(lang,{style:'currency',currency:'PLN',maximumFractionDigits:0});
 const localDate=new Intl.DateTimeFormat(lang,{dateStyle:'short',timeStyle:'short'});
 
@@ -140,23 +159,31 @@ function sdk(){
    const s=document.createElement('script');
    s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
    s.integrity='sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV';
-   s.crossOrigin='anonymous';s.onload=()=>ok(window.supabase);s.onerror=fail;document.head.append(s);
+   s.crossOrigin='anonymous';
+   const timer=setTimeout(()=>{s.remove();fail(Error('SDK timeout'));},12000);
+   s.onload=()=>{clearTimeout(timer);ok(window.supabase);};
+   s.onerror=()=>{clearTimeout(timer);fail(Error('SDK unavailable'));};
+   document.head.append(s);
  });
 }
 async function loadClient(){
- const r=await fetch('./employer-auth-config.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});
- if(!r.ok)throw Error('config unavailable');const c=await r.json();
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+ let c;
+ try{
+  const r=await fetch('./employer-auth-config.json',{cache:'no-store',signal:controller.signal});
+  if(!r.ok)throw Error('config unavailable');c=await r.json();
+ }finally{clearTimeout(timer);}
  const local=location.hostname==='127.0.0.1'&&location.protocol==='http:'&&c.supabaseUrl===location.origin;
  if((!local&&!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.supabaseUrl||''))||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(c.publishableKey||''))throw Error('invalid config');
  const lib=await sdk();return lib.createClient(c.supabaseUrl,c.publishableKey,{auth:{storageKey:'recruithub-employer-auth',flowType:'implicit'}});
 }
 function showSignIn(){
  user=null;profile=null;company=null;rows=[];favorites.clear();if($('dialog').open)$('dialog').close();
- $('logout').hidden=true;$('app').innerHTML='<section class="panel onboard"><h1>'+esc(T.auth)+'</h1><div class="actions">'+makeLink(authUrl,T.signIn)+makeLink(demoUrl,T.preview,'link secondary')+'</div></section>';
+ $('logout').hidden=true;$('app').innerHTML='<section class="panel onboard"><h1>'+esc(T.auth)+'</h1><div class="actions">'+makeLink(authUrl,T.signIn)+makeLink(recruiterEntry?recruiterDemoUrl:recruiterUrl,recruiterEntry?dash.recruiterDemo:dash.recruiterAccount,'link secondary')+(recruiterEntry?'':makeLink(demoUrl,T.preview,'link secondary'))+'</div></section>';
 }
 function roleScreen(){
  $('app').innerHTML='<section class="panel onboard"><h1>'+esc(T.choose)+'</h1><p>'+esc(T.chooseHelp)+'</p><form id="role-form" class="form-grid">'+
- input(T.name,'display_name',{max:100,wide:true})+'<label class="wide">'+esc(T.choose)+'<select name="role" required><option value="">—</option><option value="employer">'+esc(T.employer)+'</option><option value="recruiter">'+esc(T.recruiter)+'</option></select></label>'+
+ input(T.name,'display_name',{max:100,wide:true})+'<label class="wide">'+esc(T.choose)+'<select name="role" required><option value="">—</option><option value="employer">'+esc(T.employer)+'</option><option value="recruiter"'+(recruiterEntry?' selected':'')+'>'+esc(T.recruiter)+'</option></select></label>'+
  '<button class="primary wide">'+esc(T.start)+'</button></form></section>';
  $('role-form').addEventListener('submit',async e=>{
    e.preventDefault();if(busy)return;const d=Object.fromEntries(new FormData(e.target));if(d.display_name.trim().length<2){status(T.failure,true);return;}
@@ -166,13 +193,24 @@ function roleScreen(){
    finally{busy=false;b.disabled=false;}
  });
 }
+function recruiterGate(){
+ $('app').innerHTML='<section class="panel onboard"><h1>'+esc(dash.recruiterAccount)+'</h1><p>'+esc(dash.separate)+'</p><div class="actions">'+
+ makeLink(recruiterDemoUrl,dash.recruiterDemo)+makeLink(employerUrl,dash.companyAccount,'link secondary')+
+ button(dash.signOther,'switch-account')+'</div></section>';
+ status('');
+}
 function cardJob(j){
  const isEmployer=profile.role==='employer', canEdit=tab==='jobs'&&j.employer_id===user.id&&j.status!=='archived', saved=favorites.has(j.id);
- const options=isEmployer?(canEdit?button(T.edit,'edit',j.id,'secondary','','edit')+
-   (j.status==='draft'&&company?.verification_status==='verified'?button(T.publish,'publish',j.id,'primary','','publish'):'')+button(T.archive,'archive',j.id,'quiet'):''):
-   button(T.propose,'refer',j.id,'primary')+button(saved?T.saved:T.favorite,'favorite',j.id,'secondary','aria-pressed="'+saved+'"');
+ const stats=isEmployer&&tab==='jobs'?counts?.byJob.get(j.id):null;
+ const options=isEmployer?(tab==='jobs'?button(dash.showCandidates,'job-candidates',j.id,'secondary','','referrals')+
+   (canEdit&&j.status==='draft'&&company?.verification_status==='verified'?button(T.publish,'publish',j.id,'primary','','publish'):'')+
+   '<details class="job-menu"><summary><span aria-hidden="true">⋯</span> '+esc(moreActions[0])+'</summary><div class="job-menu-items">'+
+   (canEdit?button(T.edit,'edit',j.id,'quiet','','edit'):'')+
+   button(moreActions[1],'duplicate',j.id,'quiet')+(canEdit?button(T.archive,'archive',j.id,'quiet'):'')+'</div></details>':''):
+   (isDemo?'':button(T.propose,'refer',j.id,'primary')+button(saved?T.saved:T.favorite,'favorite',j.id,'secondary','aria-pressed="'+saved+'"'));
  return '<article class="card"><div class="meta">'+esc(j.company)+' · '+esc(j.city)+(isEmployer?' <span class="badge">'+esc(T[j.status])+'</span>':'')+'</div>'+
  '<h3>'+esc(j.title)+'</h3><div class="meta"><span class="reward">'+esc(reward.format(j.reward_pln))+'</span><span>· '+esc(T.openings)+': '+esc(j.openings)+'</span><span>· '+esc(T.days)+': '+esc(j.payout_days)+'</span></div>'+
+ (stats?'<div class="job-counts"><span>'+esc(dash.hiredLabel)+' <strong>'+formatCount(stats.hired)+' / '+formatCount(j.openings)+'</strong></span><span class="'+(stats.submitted?'has-new':'')+'">'+esc(dash.newLabel)+' <strong>'+formatCount(stats.submitted)+'</strong></span></div>':'')+
  '<details><summary>'+esc(T.detail)+'</summary><p class="description">'+esc(j.description)+'</p></details>'+(options?'<div class="actions">'+options+'</div>':'')+'</article>';
 }
 const stepLabels={accepted:'accept',rejected:'reject',working:'workingAction',hired:'hire',withdrawn:'withdraw'};
@@ -183,38 +221,106 @@ function steps(r){
 function cardRef(r){
  return '<article class="card"><div class="meta">'+esc(r.job_title)+' <span class="badge">'+esc(T[r.status])+'</span></div>'+
  '<h3>'+esc(r.candidate_name)+'</h3><p class="hint">'+esc(r.candidate_email)+'</p><div class="actions">'+
- steps(r).map(s=>button(T[stepLabels[s]],'step',r.id,s==='rejected'?'secondary':'primary','data-next="'+s+'"')).join('')+
- button(T.history,'history',r.id)+'</div></article>';
+ (isDemo?'':steps(r).map(s=>button(T[stepLabels[s]],'step',r.id,s==='rejected'?'secondary':'primary','data-next="'+s+'"')).join('')+
+ button(T.history,'history',r.id))+'</div></article>';
 }
+const numeric=new Intl.NumberFormat(lang);
+const formatCount=n=>esc(numeric.format(n));
+function summarize(jobs,refs){
+ const byJob=new Map(jobs.map(j=>[j.id,{submitted:0,hired:0,total:0}]));
+ let pending=0;
+ for(const r of refs){
+  const stats=byJob.get(r.job_id);if(!stats)continue;
+  stats.total++;
+  if(r.status==='submitted'){stats.submitted++;pending++;}
+  if(r.status==='hired')stats.hired++;
+ }
+ return {byJob,pending,without:jobs.filter(j=>j.status==='published'&&!byJob.get(j.id).total).map(j=>j.id)};
+}
+async function readPages(query,consume){
+ const chunk=200;
+ for(let offset=0;;offset+=chunk){
+  const batch=must(await query().range(offset,offset+chunk-1));
+  batch.forEach(consume);
+  if(batch.length<chunk)break;
+ }
+}
+async function employerCounts(){
+ const jobs=[],refs=[];
+ await readPages(()=>client.from('rh_jobs').select('id,status').eq('employer_id',user.id)
+  .order('created_at',{ascending:false}).order('id',{ascending:false}),j=>jobs.push(j));
+ if(jobs.length)await readPages(()=>client.from('rh_referrals').select('job_id,status').order('id'),r=>refs.push(r));
+ return summarize(jobs,refs);
+}
+function attention(){
+ const items=[],entry=(label,action,count,glyph)=>'<button type="button" class="attention-item" data-act="'+action+'">'+icon(glyph)+'<span>'+esc(label)+'</span>'+(count===null?'':'<strong>'+formatCount(count)+'</strong>')+'</button>';
+ if(counts?.pending)items.push(entry(dash.review,'new-candidates',counts.pending,'referrals'));
+ if(counts?.without.length)items.push(entry(dash.noReplies,'no-replies',counts.without.length,'jobs'));
+ if(!company||company.verification_status==='rejected')items.push(entry(company?dash.fixCompany:dash.connectFirst,'company',null,'company'));
+ return '<section class="panel attention" aria-labelledby="attention-heading"><h2 id="attention-heading">'+esc(dash.attention)+'</h2>'+
+ (items.length?'<div class="attention-grid">'+items.join('')+'</div>':'')+
+ (!counts?'<p class="hint">'+esc(dash.loadError)+'</p>':items.length?'':'<p class="hint">'+esc(dash.ok)+'</p>')+'</section>';
+}
+const sampleJobs=[
+ {id:'sample1',company:'Demo Logistics',city:'Poznań',title:dash.sampleTitle,description:dash.sampleDescription,reward_pln:350,openings:4,payout_days:21},
+ {id:'sample2',company:'Demo Logistics',city:'Wrocław',title:dash.sampleTitle,description:dash.sampleDescription,reward_pln:420,openings:2,payout_days:14}
+];
+const sampleRefs=[{id:'sample-ref',job_title:sampleJobs[0].title,candidate_name:dash.sampleCandidate,candidate_email:'kandydat@example.test',status:'accepted'}];
 function range(q){return q.order('created_at',{ascending:false}).order('id',{ascending:false}).range(page*pageSize,page*pageSize+pageSize);}
 async function render(){
  if(!profile){roleScreen();return;}
  status(T.loading);
- let q;const recruiter=profile.role==='recruiter';
- if(!recruiter){const data=must(await client.rpc('rh_employer_company'));company=Array.isArray(data)?data[0]??null:data;}
- if(tab==='referrals'){
-   q=client.from('rh_referrals').select('id,job_id,job_title,candidate_name,candidate_email,status,created_at');
+ const recruiter=profile.role==='recruiter', ownJobs=!recruiter&&tab==='jobs';
+ let q, data, balance, more=false, jobTitle='';
+ if(isDemo){
+   favorites=new Set(['sample1']);
+   const cityKey=city.toLocaleLowerCase(lang);
+   data=tab==='referrals'?sampleRefs:sampleJobs.filter(j=>(tab!=='favorites'||favorites.has(j.id))&&(!cityKey||j.city.toLocaleLowerCase(lang).includes(cityKey)));
+   balance=125;
  }else{
-   if(recruiter){
-     favorites=new Set(must(await client.from('rh_favorites').select('job_id').order('created_at',{ascending:false}).limit(1000)).map(x=>x.job_id));
+   if(!recruiter){
+     const result=must(await client.rpc('rh_employer_company'));
+     company=Array.isArray(result)?result[0]??null:result;
    }
-   q=client.from('rh_jobs').select('id,employer_id,company,city,title,description,reward_pln,openings,payout_days,status,created_at');
-   if(recruiter||tab==='alljobs')q=q.eq('status','published');
-   else q=q.eq('employer_id',user.id);
-   if(tab==='favorites')q=q.in('id',[...favorites].length?[...favorites]:['00000000-0000-0000-0000-000000000000']);
-   if(city)q=q.ilike('city','%'+city.replace(/[\\%_*]/g,x=>'\\'+x)+'%');
+   if(ownJobs){
+     counts=await employerCounts().catch(()=>null);
+     if(!counts)noReplies=false;
+   }
+   let scopes=null;
+   if(tab==='referrals'){
+     q=client.from('rh_referrals').select('id,job_id,job_title,candidate_name,candidate_email,status,created_at');
+     if(!recruiter&&refJob){
+       q=q.eq('job_id',refJob);
+       const selected=must(await client.from('rh_jobs').select('title').eq('id',refJob).eq('employer_id',user.id).maybeSingle());
+       jobTitle=selected?.title??'';
+     }
+     if(!recruiter&&refNew)q=q.eq('status','submitted');
+   }else{
+     if(recruiter)favorites=new Set(must(await client.from('rh_favorites').select('job_id').order('created_at',{ascending:false}).limit(1000)).map(x=>x.job_id));
+     q=client.from('rh_jobs').select('id,employer_id,company,city,title,description,reward_pln,openings,payout_days,status,created_at');
+     if(recruiter||tab==='alljobs')q=q.eq('status','published');
+     else q=q.eq('employer_id',user.id);
+     if(tab==='favorites')q=q.in('id',[...favorites].length?[...favorites]:['00000000-0000-0000-0000-000000000000']);
+     if(ownJobs&&noReplies){
+       scopes=counts.without.slice(page*pageSize,page*pageSize+pageSize);
+       if(scopes.length)q=q.in('id',scopes);
+     }else if(city)q=q.ilike('city','%'+city.replace(/[\\%_*]/g,x=>'\\'+x)+'%');
+   }
+   const [result,pointBalance]=await Promise.all([scopes?(scopes.length?q.order('created_at',{ascending:false}).order('id',{ascending:false}):{data:[]}):range(q),recruiter?loadRecruiterBalance():null]);
+   data=must(result);balance=pointBalance;more=scopes?counts.without.length>(page+1)*pageSize:data.length>pageSize;
  }
- const [result,balance]=await Promise.all([range(q),recruiter?loadRecruiterBalance():null]);
- const data=must(result);rows=data.slice(0,pageSize);const more=data.length>pageSize;
- const tabs=recruiter?[['jobs',T.jobs],['referrals',T.referrals],['favorites',T.favorites]]:[['jobs',T.myJobs],['alljobs',ownerWords[0]],['referrals',T.referrals]];
+ rows=data.slice(0,pageSize);
+ const tabs=recruiter?[['jobs',T.jobs],['referrals',myCandidates],['favorites',T.favorites]]:[['jobs',T.myJobs],['alljobs',ownerWords[0]],['referrals',T.referrals]];
  const scope=!recruiter&&tab!=='referrals'?'<p class="hint workspace-scope">'+esc(ownerWords[tab==='alljobs'?2:1])+'</p>':'';
- const filters=tab!=='referrals'?'<form class="filters" id="city-filter">'+input(T.cityFilter,'city',{max:60,value:city}).replace(' required','')+'<div class="actions" style="align-self:end">'+
+ const filterLabel=refJob?jobTitle:refNew?dash.review:noReplies?dash.noReplies:'';
+ const chip=filterLabel?'<div class="filter-context"><strong>'+esc(filterLabel)+'</strong>'+button(T.clear,'clear-scope')+'</div>':'';
+ const filters=tab!=='referrals'&&!noReplies?'<form class="filters" id="city-filter">'+input(T.cityFilter,'city',{max:60,value:city}).replace(' required','')+'<div class="actions" style="align-self:end">'+
  '<button class="secondary">'+esc(T.filter)+'</button>'+button(T.clear,'clear')+'</div></form>':'';
  $('app').innerHTML='<section class="intro panel"><div><p class="hint">'+esc(T[profile.role])+'</p><h1>'+esc(profile.display_name)+'</h1></div>'+
- (recruiter?recruiterBalance(balance):button(T.add,'add','','primary','','plus'))+'</section>'+(!recruiter?companyBanner():'')+'<nav class="tabs" aria-label="'+esc(T.jobs)+'">'+
- tabs.map(([k,label])=>button(label,'tab',k,'secondary','aria-current="'+(tab===k?'page':'false')+'"',k)).join('')+'</nav>'+scope+filters+
- (rows.length?'<div class="grid">'+rows.map(tab==='referrals'?cardRef:cardJob).join('')+'</div>':'<p class="empty panel">'+esc(!recruiter&&tab==='jobs'?ownerWords[3]:T.empty)+'</p>')+
- ((page||more)?'<div class="pager">'+(page?button(T.back,'previous'):'')+'<span>'+String(page+1)+'</span>'+(more?button(T.next,'next'):'')+'</div>':'');
+ (recruiter?recruiterBalance(balance):button(T.add,'add','','primary','','plus'))+'</section>'+(ownJobs?attention():'')+(!recruiter?companyBanner():'')+'<nav class="tabs" aria-label="'+esc(T.jobs)+'">'+
+ tabs.map(([k,label])=>button(label,'tab',k,'secondary','aria-current="'+(tab===k?'page':'false')+'"',k)).join('')+'</nav>'+scope+chip+filters+
+ (rows.length?'<div class="grid">'+rows.map(tab==='referrals'?cardRef:cardJob).join('')+'</div>':'<p class="empty panel">'+esc(ownJobs&&!city&&!noReplies?ownerWords[3]:T.empty)+'</p>')+
+ ((page||more)?'<div class="pager">'+(page?button(T.back,'previous'):'')+'<span>'+String(page+1)+'</span>'+(more?button(T.next,'next'):'')+'</div>':'')+(!recruiter?'<p class="workspace-footer">'+makeLink(recruiterUrl,dash.recruiterAccount,'link secondary')+'</p>':isDemo?'<p class="workspace-footer">'+makeLink(recruiterUrl,dash.recruiterAccount,'link secondary')+'</p>':'');
  status('');
 }
 function openDialog(title,controls,cb,submit=T.save){
@@ -245,8 +351,8 @@ function editCompany(){
   company=Array.isArray(data)?data[0]??null:data;
  },employerWords[9]);
 }
-function editJob(j){
- const val=(k,fb='')=>j?.[k]??fb;
+function editJob(j,source=j){
+ const val=(k,fb='')=>source?.[k]??fb;
  const verified=company?.verification_status==='verified';
  const lockedCompany=j?.status==='published'?j.company:(company?.company_name||val('company',profile.display_name));
  const controls='<label>'+esc(T.company)+'<input name="company" required readonly value="'+esc(lockedCompany)+'"></label>'+input(T.city,'city',{value:val('city'),max:100})+
@@ -254,12 +360,12 @@ function editJob(j){
  input(T.openings,'openings',{type:'number',min:1,maxNumber:1000,value:val('openings',1)})+
  '<label class="wide">'+esc(T.days)+'<select name="payout_days">'+[14,21,30].map(n=>'<option value="'+n+'"'+(n===val('payout_days',14)?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
  '<label class="wide">'+esc(T.description)+'<textarea required minlength="5" maxlength="4000" name="description">'+esc(val('description'))+'</textarea></label>'+
- (!j&&verified?'<label class="check wide"><input type="checkbox" name="publish"><span>'+esc(T.publish)+'</span></label>':!j?'<p class="hint wide">'+esc(employerWords[10])+'</p>':'');
+ (!j&&verified&&!source?'<label class="check wide"><input type="checkbox" name="publish"><span>'+esc(T.publish)+'</span></label>':!j?'<p class="hint wide">'+esc(source?T.draft:employerWords[10])+'</p>':'');
  openDialog(j?T.edit:T.add,controls,async d=>{
    const payload={};for(const k of ['company','city','title','description'])payload[k]=d[k].trim();
    for(const k of ['reward_pln','openings','payout_days'])payload[k]=Number(d[k]);
    if(j)must(await client.from('rh_jobs').update(payload).eq('id',j.id).select('id').single());
-   else{payload.status=d.publish?'published':'draft';must(await client.from('rh_jobs').insert(payload).select('id').single());tab='jobs';page=0;city='';}
+   else{payload.status=d.publish?'published':'draft';must(await client.from('rh_jobs').insert(payload).select('id').single());tab='jobs';page=0;city='';noReplies=false;}
  });
 }
 function refer(j){
@@ -273,15 +379,27 @@ async function handler(b){
  const {act,id,next}=b.dataset;
  if(act==='close'){$('dialog').close();return;}
  if(busy||!profile)return;
+ if(isDemo&&!['tab','clear','previous','next'].includes(act))return;
  const item=rows.find(x=>x.id===id);
  busy=true;b.disabled=true;
  try{
-   if(act==='tab'){tab=id;page=0;city='';await render();}
+   if(act==='switch-account'&&recruiterEntry&&profile.role==='employer'){
+     must(await client.auth.signOut({scope:'local'}));location.assign(authUrl);return;
+   }
+   if(act==='tab'){tab=id;page=0;city='';refJob='';refNew=false;noReplies=false;await render();}
+   if(act==='clear-scope'){refJob='';refNew=false;noReplies=false;page=0;await render();$('app').querySelector('[aria-current=page]')?.focus();}
+   if(profile.role==='employer'&&(act==='new-candidates'||act==='no-replies'||(act==='job-candidates'&&item?.employer_id===user.id))){
+     tab=act==='no-replies'?'jobs':'referrals';refJob=act==='job-candidates'?id:'';refNew=act==='new-candidates';noReplies=act==='no-replies';page=0;city='';
+     await render();
+     const target=$('app').querySelector('.filter-context');
+     if(target){target.setAttribute('tabindex','-1');target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});}
+   }
    if(act==='clear'){city='';page=0;await render();}
    if(act==='previous'||act==='next'){page+=act==='previous'?-1:1;await render();}
    if(act==='company'&&profile.role==='employer')editCompany();
    if(act==='add'&&profile.role==='employer')editJob();
    if(act==='edit'&&item?.employer_id===user.id&&tab==='jobs')editJob(item);
+   if(act==='duplicate'&&item?.employer_id===user.id&&tab==='jobs')editJob(null,item);
    if(act==='refer'&&item)refer(item);
    if(act==='publish'&&item?.employer_id===user.id&&tab==='jobs'){must(await setJobStatus(item,'published'));await render();status(T.savedMessage);}
    if(act==='archive'&&item?.employer_id===user.id&&tab==='jobs')openDialog(T.archiveTitle,'<p class="wide">'+esc(T.archiveDetail)+'</p>',async()=>{must(await setJobStatus(item,'archived'));},T.archive);
@@ -329,6 +447,12 @@ if(window.visualViewport){const update=()=>document.documentElement.style.setPro
 async function start(){
  status(T.loading);
  try{
+   if(isDemo){
+     document.title='RecruitHub · '+dash.recruiterDemo;
+     $('environment').textContent=dash.demoNote;
+     user={id:'demo-local'};profile={role:'recruiter',display_name:dash.example};
+     await render();return;
+   }
    client=await loadClient();
    const session=must(await client.auth.getSession()).session;
    if(!session){showSignIn();status('');return;}
@@ -337,6 +461,8 @@ async function start(){
    $('logout').hidden=false;
    client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){showSignIn();status('');}});
    profile=must(await client.from('rh_profiles').select('id,role,display_name').eq('id',user.id).maybeSingle());
+   if(recruiterEntry&&profile?.role==='employer'){recruiterGate();return;}
+   if(recruiterEntry)document.title='RecruitHub · '+dash.recruiterAccount;
    status('');await render();
  }catch(e){status(errorCopy(e),true);if(!user)showSignIn();}
 }
