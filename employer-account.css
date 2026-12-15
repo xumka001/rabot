@@ -68,3 +68,5 @@ button:disabled{opacity:.68;cursor:wait}
 .entry-page #submit:hover,.entry-page #workspace-link:hover{background:#b4dbff}
 .entry-page #switch,.entry-page #signout{border-color:#415d75}
 .entry-page #recruiter-entry{margin-top:9px}
+
+#owner-modes{margin:0 0 12px}#owner-modes nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,133px),1fr));gap:7px}#owner-modes .workspace-link{margin:0;padding:7px 8px;background:#1f3a55;border-color:#587ea1;text-align:center}#owner-modes .workspace-link:hover{background:#294f73}
