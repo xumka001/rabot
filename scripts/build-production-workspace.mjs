@@ -35,7 +35,7 @@ const workspaceCopy={
 };
 function account(s){
  s=replace(s,"msg[0]=titles[lang];msg[1]=roles[5];","msg[0]=titles[lang];msg[1]="+JSON.stringify(accountCopy)+"[lang];");
- s=replace(s,"const retry=$('retry');","const retry=$('retry');toggle.hidden=true;$('account-admin').removeAttribute('href');");
+ s=replace(s,"const retry=$('retry');","const retry=$('retry');toggle.hidden=true;");
  s=replace(s,"$('recruiter-entry').textContent=roles[6];","$('recruiter-entry').hidden=true;");
  s=replace(s,"    const config = await fetchAuthConfig();","    const config = await fetchAuthConfig();\n    "+ownProjectCheck('config')+"\n    $('recover').hidden=!config.recoveryEnabled;");
  s=replace(s,"  $('recover').hidden=value;","  if(value)$('recover').hidden=true;");
@@ -43,15 +43,14 @@ function account(s){
  const a=s.indexOf('    const redirect = new URL('),b=s.indexOf('    if (error) {',a);
  if(a<0||b<0)throw Error('Account sign-in code changed.');
  s=s.slice(0,a)+"    const { data,error }=await client.auth.signInWithPassword(credentials);\n"+s.slice(b);
- const c=s.indexOf("  void client.rpc('rh_admin_access')"),d=s.indexOf('  try {',c);
- if(c<0||d<0)throw Error('Admin link handling changed.');
- return s.slice(0,c)+s.slice(d);
+ return replace(s,'const ownerModeEnabled=true;','const ownerModeEnabled=false;');
 }
 function market(s){
  s=replace(s,"const isDemo=recruiterEntry&&params.get('demo')==='1';","const isDemo=false;");
  s=replace(s,"$('environment').textContent=T.environment;","$('environment').textContent="+JSON.stringify(workspaceCopy)+"[lang];");
  s=replace(s,"if(!r.ok)throw Error('config unavailable');c=await r.json();","if(!r.ok)throw Error('config unavailable');c=await r.json();"+ownProjectCheck('c'));
- s=replace(s,"if(recruiterEntry&&profile?.role==='employer'){location.replace(recruiterDemoUrl);return;}","");
+ s=replace(s,"if(!owner&&recruiterEntry&&profile?.role==='employer'){location.replace(recruiterDemoUrl);return;}","");
+ s=replace(s,'const ownerModeEnabled=true;','const ownerModeEnabled=false;');
  s=replace(s,"(recruiter?'<div class=\"recruiter-hero\">'+heading+recruiterBalance(balance)+'</div>':heading)","heading");
  s=replace(s,"recruiter?loadRecruiterBalance():null","null");
  const a=s.indexOf("makeLink(authUrl,T.signIn)+makeLink("),b=s.indexOf("+'</div></section>';",a);
