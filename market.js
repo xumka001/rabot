@@ -80,6 +80,7 @@ $('logout').textContent=T.signOut;
 $('close').setAttribute('aria-label',T.close);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const params=new URLSearchParams(location.search);
+const ownerModeEnabled=true;
 const preferredRole=['employer','recruiter'].includes(params.get('role'))?params.get('role'):'';
 const recruiterEntry=preferredRole==='recruiter';
 const isDemo=recruiterEntry&&params.get('demo')==='1';
@@ -527,7 +528,12 @@ async function start(){
    $('logout').hidden=false;if(accountHome)accountHome.hidden=false;
    client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){showSignIn();status('');}});
    profile=must(await client.from('rh_profiles').select('id,role,display_name').eq('id',user.id).maybeSingle());
-   if(recruiterEntry&&profile?.role==='employer'){location.replace(recruiterDemoUrl);return;}
+   let owner=false;
+   if(ownerModeEnabled&&profile&&preferredRole){
+     try{const permissions=await client.rpc('rh_owner_access');owner=!permissions.error&&permissions.data===true;}catch{}
+   }
+   if(owner)profile={...profile,role:preferredRole};
+   if(!owner&&recruiterEntry&&profile?.role==='employer'){location.replace(recruiterDemoUrl);return;}
    if(recruiterEntry)document.title='RecruitHub · '+dash.recruiterAccount;
    status('');await render();
  }catch(e){status(errorCopy(e),true);if(!user)showSignIn();}
