@@ -50,9 +50,16 @@ $('recover').textContent=recoveryLabels[lang];
 $('recover').href='./reset-password.html?lang='+encodeURIComponent(lang);
 const market='./market.html?lang='+encodeURIComponent(lang);
 const workspaceLink=$('workspace-link'), accountNote=$('account-note');
+const ownerModes=$('owner-modes');
+const ownerModeEnabled=true;
+const modeText={"ru":["Выбери рабочий режим","Администратор"],"pl":["Wybierz tryb pracy","Administrator"],"en":["Choose your workspace","Administrator"],"uk":["Обери робочий режим","Адміністратор"],"ro":["Alege modul de lucru","Administrator"]}[lang];
+const modeLinks=Array.from(ownerModes.querySelectorAll('a'));
+$('owner-modes-title').textContent=modeText[0];
+modeLinks[0].textContent=roles[1];modeLinks[1].textContent=roles[2];modeLinks[2].textContent=modeText[1];
 const marketFor=role=>market+(knownRole(role)?'&role='+role:'');
 workspaceLink.textContent=workspaceLabels[lang];
 workspaceLink.href=market;
+for(let i=0;i<2;i++)modeLinks[i].href=marketFor(['employer','recruiter'][i]);
 $('recruiter-entry').textContent=roles[6];
 $('recruiter-entry').href=market+'&role=recruiter&demo=1';
 function tell(index, error = false) {
@@ -61,6 +68,8 @@ function tell(index, error = false) {
 }
 function setMode(value) {
   registration = value;
+  const picker=form.querySelector('.role-picker');picker.hidden=!value;
+  for(const control of roleInputs)control.required=value;
   submit.textContent = msg[value ? 5 : 4];
   toggle.textContent = msg[value ? 7 : 5];
   $('recover').hidden=value;
@@ -74,9 +83,8 @@ function setBusy(value) {
 }
 let adminAccessVersion=0;
 async function show(user, selected='', go=false) {
-  const adminLink=$('account-admin');
   const version=++adminAccessVersion;
-  adminLink.hidden=true;
+  ownerModes.hidden=true;workspaceLink.hidden=false;
   workspaceLink.href=market;
   accountNote.textContent='';
   account.hidden=!user;
@@ -84,16 +92,18 @@ async function show(user, selected='', go=false) {
   $('description').hidden=Boolean(user);
   $('identity').textContent=user?.email||'';
   if(!user||!client)return;
-  adminLink.textContent=({ru:'Админ-панель',pl:'Panel administratora',en:'Admin panel',uk:'Панель адміністратора',ro:'Panou administrator'})[lang];
-  void client.rpc('rh_admin_access').then(({data,error})=>{
-    if(version===adminAccessVersion&&!error&&data===true)adminLink.hidden=false;
-  }).catch(()=>{});
   try {
+    let own=false;
+    if(ownerModeEnabled){
+      try{const permissions=await client.rpc('rh_owner_access');own=!permissions.error&&permissions.data===true;}catch{}
+    }
+    if(version!==adminAccessVersion)return;
+    if(own){ownerModes.hidden=false;workspaceLink.hidden=true;return;}
     const {data,error}=await client.from('rh_profiles').select('role').eq('id',user.id).maybeSingle();
     if(version!==adminAccessVersion)return;
     if(error)throw error;
     const actual=knownRole(data?.role);
-    const requested=selected||entryRole||rememberedRole();
+    const requested=selected||rememberedRole()||knownRole(user.user_metadata?.recruit_role)||entryRole;
     if(actual)clearIntent();
     accountNote.textContent=!actual&&requested?roles[7]:'';
     const destination=marketFor(actual||requested);
@@ -121,8 +131,8 @@ form.addEventListener('submit', async event => {
   event.preventDefault();
   if (!client || busy) return;
   if (registration && [...password.value].length < 8) { tell(8, true); password.focus(); return; }
-  const selected=knownRole(new FormData(form).get('role'));
-  if(!selected){roleInputs[0].focus();return;}
+  const selected=registration?knownRole(new FormData(form).get('role')):'';
+  if(registration&&!selected){roleInputs[0].focus();return;}
   const credentials = { email: email.value.trim(), password: password.value };
   setBusy(true); tell(14);
   let focusAfter = null;
@@ -130,7 +140,7 @@ form.addEventListener('submit', async event => {
     const redirect = new URL('employer-account.html', location.href);
     redirect.searchParams.set('lang', lang);
     const { data, error } = registration
-      ? await client.auth.signUp({ ...credentials, options: { emailRedirectTo: redirect.href } })
+      ? await client.auth.signUp({ ...credentials, options: { emailRedirectTo: redirect.href, data: { recruit_role: selected } } })
       : await client.auth.signInWithPassword(credentials);
     if (error) {
       tell(error.status === 0 || error.status >= 500 ? 12 : 10, true);
