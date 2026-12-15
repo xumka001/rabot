@@ -259,11 +259,7 @@ function cardJob(j){
  if(profile.role==='recruiter')return recruiterJob(j);
  const canEdit=tab==='jobs'&&j.employer_id===user.id&&j.status!=='archived';
  const stats=tab==='jobs'?counts?.byJob.get(j.id):null;
- const options=false&&tab==='jobs'?button(dash.showCandidates,'job-candidates',j.id,'secondary','','referrals')+
-   (canEdit&&j.status==='draft'&&company?.verification_status==='verified'?button(T.publish,'publish',j.id,'primary','','publish'):'')+
-   '<details class="job-menu"><summary><span aria-hidden="true">⋯</span> '+esc(moreActions[0])+'</summary><div class="job-menu-items">'+
-   (canEdit?button(T.edit,'edit',j.id,'quiet','','edit'):'')+
-   button(moreActions[1],'duplicate',j.id,'quiet')+(canEdit?button(T.archive,'archive',j.id,'quiet'):'')+'</div></details>':'';
+ const options=canEdit&&j.status==='draft'?button(T.edit,'edit',j.id,'secondary','','edit'):'';
  return '<article class="card"><div class="meta">'+esc(j.company)+' · '+esc(j.city)+' <span class="badge">'+esc(T[j.status])+'</span>'+'</div>'+
  '<h3>'+esc(j.title)+'</h3><div class="meta"><span class="reward">'+esc(money(j.reward_pln))+'</span><span>· '+esc(T.openings)+': '+esc(j.openings)+'</span><span>· '+esc(T.days)+': '+esc(j.payout_days)+'</span></div>'+
  (stats?'<div class="job-counts"><span>'+esc(dash.hiredLabel)+' <strong>'+formatCount(stats.hired)+' / '+formatCount(j.openings)+'</strong></span><span class="'+(stats.submitted?'has-new':'')+'">'+esc(dash.newLabel)+' <strong>'+formatCount(stats.submitted)+'</strong></span></div>':'')+
@@ -377,7 +373,7 @@ async function render(){
  '<button class="secondary">'+esc(T.filter)+'</button>'+button(T.clear,'clear')+'</div></form>':'';
  const chooseHint=recruiter&&choosingVacancy&&tab==='jobs'?'<p class="choose-vacancy panel" tabindex="-1">'+esc(rw.selectVacancy)+'</p>':'';
  const heading='<section class="intro panel'+(recruiter?' recruiter-intro':'')+'"><div><p class="hint">'+esc(T[profile.role])+'</p><h1>'+esc(profile.display_name)+'</h1></div>'+
- ''+'</section>';
+ (ownJobs?button({ru:'Создать черновик',pl:'Utwórz szkic',en:'Create draft',uk:'Створити чернетку',ro:'Creează schiță'}[lang],'add','','primary','','plus'):'')+'</section>';
  const balanceNotice={ru:'Баланс: выплаты пока недоступны. Комиссия −10% с награды за найм.',pl:'Saldo: wypłaty są jeszcze niedostępne. Prowizja 10% od nagrody za zatrudnienie.',en:'Balance: payouts are not available yet. 10% fee on the hiring reward.',uk:'Баланс: виплати поки недоступні. Комісія 10% від винагороди за найм.',ro:'Sold: plățile nu sunt disponibile încă. Comision de 10% din recompensa de angajare.'}[lang];
  $('app').innerHTML=heading+(recruiter?'<p class="panel environment">'+esc(balanceNotice)+'</p>':'')+(ownJobs?attention():'')+(!recruiter?companyBanner():'')+'<nav class="tabs" aria-label="'+esc(T.jobs)+'">'+
  tabs.map(([k,label])=>button(label,'tab',k,'secondary','aria-current="'+(tab===k?'page':'false')+'"',k)).join('')+'</nav>'+scope+chip+chooseHint+filters+
@@ -416,19 +412,17 @@ function editCompany(){
 }
 function editJob(j,source=j){
  const val=(k,fb='')=>source?.[k]??fb;
- const verified=company?.verification_status==='verified';
- const lockedCompany=j?.status==='published'?j.company:(company?.company_name||val('company',profile.display_name));
- const controls='<label>'+esc(T.company)+'<input name="company" required readonly value="'+esc(lockedCompany)+'"></label>'+input(T.city,'city',{value:val('city'),max:100})+
+ const controls=input(T.company,'company',{value:val('company',company?.company_name||''),max:120})+input(T.city,'city',{value:val('city'),max:100})+
  input(T.title,'title',{value:val('title'),wide:true})+input(T.reward,'reward_pln',{type:'number',min:1,maxNumber:100000,value:val('reward_pln')})+
  input(T.openings,'openings',{type:'number',min:1,maxNumber:1000,value:val('openings',1)})+
  '<label class="wide">'+esc(T.days)+'<select name="payout_days">'+[14,21,30].map(n=>'<option value="'+n+'"'+(n===val('payout_days',14)?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
  '<label class="wide">'+esc(T.description)+'<textarea required minlength="5" maxlength="4000" name="description">'+esc(val('description'))+'</textarea></label>'+
- (!j&&verified&&!source?'<label class="check wide"><input type="checkbox" name="publish"><span>'+esc(T.publish)+'</span></label>':!j?'<p class="hint wide">'+esc(source?T.draft:employerWords[10])+'</p>':'');
+ '<p class="hint wide">'+esc({ru:'Сохраняется только черновик. Публикация пока закрыта.',pl:'Zapisujemy szkic. Publikacja jest jeszcze zamknięta.',en:'Saves a draft only. Publishing is still closed.',uk:'Зберігається лише чернетка. Публікація поки закрита.',ro:'Se salvează doar o schiță. Publicarea este încă închisă.'}[lang])+'</p>';
  openDialog(j?T.edit:T.add,controls,async d=>{
    const payload={};for(const k of ['company','city','title','description'])payload[k]=d[k].trim();
    for(const k of ['reward_pln','openings','payout_days'])payload[k]=Number(d[k]);
    if(j)must(await client.from('rh_jobs').update(payload).eq('id',j.id).select('id').single());
-   else{payload.status=d.publish?'published':'draft';must(await client.from('rh_jobs').insert(payload).select('id').single());tab='jobs';page=0;city='';noReplies=false;}
+   else{must(await client.from('rh_jobs').insert(payload).select('id').single());tab='jobs';page=0;city='';noReplies=false;}
  });
 }
 function refer(j){
