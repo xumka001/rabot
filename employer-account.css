@@ -1,0 +1,72 @@
+:root{color-scheme:dark;font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111b26;color:#edf4fc}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh}
+main{width:min(100%,520px);margin:auto;padding:clamp(20px,7vw,72px) 16px}
+.brand{color:#c6ddf7;font-weight:750;text-decoration:none;display:inline-flex;align-items:center;min-height:44px;margin-bottom:12px}
+.brand:hover{text-decoration:underline}
+.card{background:#1b2a39;border:1px solid #40576d;border-radius:16px;padding:clamp(16px,5vw,32px)}
+h1{font-size:clamp(24px,6vw,32px);line-height:1.2;margin:0 0 10px}
+p{margin:0 0 16px;color:#cad9e8;overflow-wrap:anywhere}
+#status:empty{display:none}
+#status:not(:empty){border-left:3px solid #9dbfe5;background:#23384d;padding:9px 12px}
+#status[data-error="true"]{border-color:#ffaba4;color:#ffd2ce}
+form{display:grid;gap:8px}
+input,button{width:100%;min-width:0;min-height:46px;font:inherit;border:1px solid #66819c;border-radius:9px;padding:9px 12px}
+input{background:#13202c;color:#edf4fc;margin-bottom:8px}
+button{color:#f4f8ff;cursor:pointer;font-weight:650}
+button:disabled{opacity:.68;cursor:wait}
+.primary{background:#2e5988;border-color:#789fca}
+.primary:not(:disabled):hover{background:#376894}
+.secondary{background:transparent}
+.secondary:not(:disabled):hover{background:#253c51}
+:focus-visible{outline:2px solid #b2d8ff;outline-offset:3px}
+#identity{font-weight:700;color:#edf4fc}
+
+.workspace-link{display:flex;align-items:center;justify-content:center;min-height:46px;color:#f4f8ff;text-decoration:none;font-weight:650;border:1px solid #789fca;border-radius:9px;padding:9px 12px;margin:0 0 7px}.workspace-link:hover{background:#376894}
+
+.recovery-link{color:#b4d8ff;min-height:44px;display:flex;align-items:center;justify-content:center;text-underline-offset:3px;font-size:14px}.recovery-link:hover{color:#eaf4ff}#request,#change{margin-bottom:10px}
+
+.brand .brand-mark{width:31px;height:31px;margin-right:7px;color:#58aaff;flex:none}
+.brand .brand-mark svg{width:100%;height:100%;display:block}
+.brand>span:last-child{color:#8ac8ff}
+.account-admin{min-height:44px;display:flex;align-items:center;justify-content:center;color:#cfe6fd;text-underline-offset:3px;font-weight:650;margin-bottom:7px}
+
+.role-entry{margin-top:12px;padding:5px 8px;border-top:1px solid #3a526a;font-weight:650}
+
+.role-picker{min-inline-size:0;margin:0 0 9px;padding:0;border:0}
+.role-picker legend{padding:0 0 7px;font-size:.95rem;font-weight:650}
+.role-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.role-options label{position:relative;min-width:0;cursor:pointer}
+.role-options input{position:absolute;inset:auto;width:1px;height:1px;min-height:0;margin:0;opacity:0}
+.role-options label>span{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px;border:1px solid #536e88;border-radius:9px;background:#172a3a;height:100%}
+.role-options svg{width:20px;height:20px;color:#a8d1f2;flex:none}
+.role-options strong{font-size:.92rem;line-height:1.15;overflow-wrap:anywhere}
+.role-options small{color:#bdcee1;font-size:.8rem;line-height:1.2}
+.role-options input:checked+span{background:#294f77;border-color:#94c4ee;box-shadow:inset 0 0 0 1px #94c4ee}
+.role-options input:focus-visible+span{outline:2px solid #b2d8ff;outline-offset:3px}
+
+/* Single entry point, with recognizable, keyboard-friendly role cards. */
+.entry-page{background:#111c28}
+.entry-page main{max-width:560px;padding-top:clamp(20px,7vw,68px)}
+.entry-page .brand{margin-bottom:16px;font-size:1.2rem;letter-spacing:-.035em}
+.entry-page .brand-mark{background:#203c56;border-radius:7px;padding:3px;width:34px;height:34px;margin-right:8px}
+.entry-page .card{background:#192a3b;border-color:#3a526a;border-radius:14px;box-shadow:0 15px 34px #080f1859}
+.entry-page h1{font-weight:770;letter-spacing:-.04em}
+.entry-page #description{color:#b9cddd;margin-bottom:17px}
+.entry-page .role-options{gap:8px}
+.entry-page .role-options label>span{position:relative;min-height:100px;padding:10px;gap:6px;border-color:#425d76;background:#142434}
+.entry-page .role-options label>span::after{content:"";position:absolute;inset:10px 10px auto auto;width:13px;height:13px;border:1px solid #829fb9;border-radius:50%;background:#132231}
+.entry-page .role-options input:checked+span{background:#243e58;border-color:#8ebef0;box-shadow:none}
+.entry-page .role-options input:checked+span::after{border-color:#9bd0ff;background:#9bd0ff;box-shadow:inset 0 0 0 3px #294967}
+.entry-page .role-options label:hover>span{border-color:#8cb5d6}
+.entry-page .role-options svg{background:#233e56;border-radius:6px;box-sizing:content-box;padding:5px}
+.entry-page #account-form>label{font-weight:650;font-size:.9rem}
+.entry-page #account-form>input{border-color:#415d75;border-radius:8px}
+.entry-page #account-form>input:focus{border-color:#9ac8ef}
+.entry-page #submit,.entry-page #workspace-link{margin-top:5px;background:#91c9ff;border-color:#a6d3fc;color:#122940}
+.entry-page #submit:hover,.entry-page #workspace-link:hover{background:#b4dbff}
+.entry-page #switch,.entry-page #signout{border-color:#415d75}
+.entry-page #recruiter-entry{margin-top:9px}
+
+#owner-modes{margin:0 0 12px}#owner-modes nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,133px),1fr));gap:7px}#owner-modes .workspace-link{margin:0;padding:7px 8px;background:#1f3a55;border-color:#587ea1;text-align:center}#owner-modes .workspace-link:hover{background:#294f73}
