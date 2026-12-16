@@ -1,0 +1,7 @@
+/* Keep the mobile dock aligned with the viewport the visitor can actually see. */
+@media(max-width:850px){
+ body > #rhbottom{bottom:var(--rh-dock-inset,0px)!important;transform:none!important;transition:none!important;-webkit-backface-visibility:visible!important;backface-visibility:visible!important}
+ body > #rhbottom::after{content:"";position:absolute;inset:100% 0 auto;height:96px;background:#111b24;pointer-events:none}
+ body > .mobile-panel.open{bottom:calc(var(--rh-nav-height,62px) + var(--rh-safe-bottom,0px) + var(--rh-dock-inset,0px) + 6px)!important}
+ body.account-page > .mobile-panel.open{bottom:calc(var(--rh-nav-height,62px) + var(--rh-safe-bottom,0px) + var(--rh-dock-inset,0px) + 8px)!important}
+}
