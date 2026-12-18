@@ -213,7 +213,9 @@ async function loadClient(){
  let c;
  try{
   const r=await fetch('./employer-auth-config.json',{cache:'no-store',signal:controller.signal});
-  if(!r.ok)throw Error('config unavailable');c=await r.json();if(c.mode!=='production'||c.supabaseUrl!=='https://osmfsofvjifkqnpjzehw.supabase.co')throw Error('Production config unavailable');
+  if(!r.ok)throw Error('config unavailable');c=await r.json();const prod=c.mode==='production'&&c.supabaseUrl==='https://osmfsofvjifkqnpjzehw.supabase.co';
+  const stage=c.mode==='staging'&&c.accountOrigin===location.origin&&location.protocol==='https:'&&c.supabaseUrl!=='https://osmfsofvjifkqnpjzehw.supabase.co';
+  if(!prod&&!stage)throw Error('Auth configuration unavailable');
  }finally{clearTimeout(timer);}
  const local=location.hostname==='127.0.0.1'&&location.protocol==='http:'&&c.supabaseUrl===location.origin;
  if((!local&&!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.supabaseUrl||''))||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(c.publishableKey||''))throw Error('invalid config');
