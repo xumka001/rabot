@@ -17,15 +17,6 @@ const roles={
  ro:['Cum folosești RecruitHub?','Angajator','Recrutor','Public oferte','Recomand candidați','Alege rolul și conectează-te.','Demo recrutor','Alegerea se păstrează pentru noul panou.']
 }[lang];
 const knownRole=v=>['employer','recruiter'].includes(v)?v:'';
-const entryRole=knownRole(new URLSearchParams(location.search).get('role'));
-const intentKey='recruithub-role-intent';
-function rememberRole(role){
- try{localStorage.setItem(intentKey,JSON.stringify({role,expires:Date.now()+86400000}));}catch{}
-}
-function rememberedRole(){
- try{const item=JSON.parse(localStorage.getItem(intentKey));return item?.expires>Date.now()?knownRole(item.role):'';}catch{return '';}
-}
-function clearIntent(){try{localStorage.removeItem(intentKey);}catch{}}
 const recoveryLabels={ru:'Забыли пароль?',pl:'Nie pamiętasz hasła?',en:'Forgot your password?',uk:'Забули пароль?',ro:'Ai uitat parola?'};
 const titles = {ru:'Аккаунт RecruitHub',pl:'Konto RecruitHub',en:'RecruitHub account',uk:'Обліковий запис RecruitHub',ro:'Cont RecruitHub'};
 const workspaceLabels = {ru:'Открыть кабинет',pl:'Otwórz panel',en:'Open workspace',uk:'Відкрити кабінет',ro:'Deschide panoul'};
@@ -33,12 +24,18 @@ msg[0]=titles[lang];msg[1]={"ru":"Кабинет по приглашению. П
 const $ = id => document.getElementById(id);
 const form = $('account-form'), account = $('account'), email = $('email'), password = $('password');
 const submit = $('submit'), toggle = $('switch'), signout = $('signout');
-let client, registration = false, busy = false;
-const retry=$('retry');toggle.hidden=true;
+let client, registration = false, busy = false, signupReady = false, recoveryReady = false;
+const retry=$('retry'), nameInput=$('signup-name');toggle.hidden=true;
+const signupText={
+ ru:['Выбери роль один раз и подтверди почту по ссылке.','Имя или название компании','Проверь почту: если адрес можно зарегистрировать, туда придёт ссылка подтверждения.','Используй не менее 12 символов.','Укажи имя или название компании.','Подтверждение почты недоступно. Попробуй позже.'],
+ pl:['Wybierz rolę i potwierdź adres e-mail.','Imię lub nazwa firmy','Jeśli konto można utworzyć, otrzymasz link potwierdzający.','Użyj co najmniej 12 znaków.','Podaj imię lub nazwę firmy.','Potwierdzenie jest niedostępne. Spróbuj później.'],
+ en:['Choose your role and confirm your email.','Name or company name','If the address can be registered, check your inbox for a confirmation link.','Use at least 12 characters.','Enter your name or company name.','Email confirmation is unavailable. Try again later.'],
+ uk:['Обери роль і підтвердь пошту.','Ім’я або назва компанії','Якщо адресу можна зареєструвати, надійде посилання.','Використай щонайменше 12 символів.','Укажи ім’я або назву компанії.','Підтвердження недоступне. Спробуй пізніше.'],
+ ro:['Alege rolul și confirmă adresa de e-mail.','Nume sau denumirea companiei','Dacă adresa poate fi înregistrată, vei primi un link de confirmare.','Folosește cel puțin 12 caractere.','Introdu numele sau denumirea companiei.','Confirmarea nu este disponibilă. Încearcă mai târziu.']
+}[lang];
+$('signup-name-label').textContent=signupText[1];msg[8]=signupText[3];msg[9]=signupText[2];
 const roleInputs=[$('role-employer'),$('role-recruiter')];
 ['role-legend','role-employer-title','role-recruiter-title','role-employer-hint','role-recruiter-hint'].forEach((id,i)=>{$(id).textContent=roles[i];});
-const initialRole=entryRole||rememberedRole();
-if(initialRole)$('role-'+initialRole).checked=true;
 retry.textContent=({ru:'Повторить подключение',pl:'Połącz ponownie',en:'Retry connection',uk:'Повторити підключення',ro:'Reîncearcă conectarea'})[lang];
 const callbackWords=({ru:'Ссылка из письма устарела или уже использована. Если адрес подтверждён, войди с паролем.',pl:'Link z e-maila wygasł lub został już użyty. Jeśli adres jest potwierdzony, zaloguj się hasłem.',en:'The email link has expired or was already used. If your email is confirmed, sign in with your password.',uk:'Посилання з листа застаріло або вже було використане. Якщо адресу підтверджено, увійди з паролем.',ro:'Linkul din e-mail a expirat sau a fost deja folosit. Dacă adresa e confirmată, intră cu parola.'})[lang];
 
@@ -67,22 +64,28 @@ function tell(index, error = false) {
   $('status').dataset.error = String(error);
 }
 function setMode(value) {
+  value=signupReady&&value;
   registration = value;
+  $('description').textContent=value?signupText[0]:signupReady?msg[2]+' · '+msg[3]:msg[1];
+  $('signup-name-field').hidden=!value;
+  nameInput.required=value;nameInput.disabled=!value;
+  toggle.hidden=!signupReady;
   const picker=form.querySelector('.role-picker');picker.hidden=!value;
   for(const control of roleInputs)control.required=value;
   submit.textContent = msg[value ? 5 : 4];
   toggle.textContent = msg[value ? 7 : 5];
-  if(value)$('recover').hidden=true;
+  $('recover').hidden=value||!recoveryReady;
   password.autocomplete = value ? 'new-password' : 'current-password';
   password.value = '';
 }
 function setBusy(value) {
   busy = value;
   for (const control of [email, password, submit, toggle, signout,...roleInputs]) control.disabled = value;
+  nameInput.disabled=value||!registration;
   form.setAttribute('aria-busy', String(value));
 }
 let adminAccessVersion=0;
-async function show(user, selected='', go=false) {
+async function show(user, go=false) {
   const version=++adminAccessVersion;
   ownerModes.hidden=true;workspaceLink.hidden=false;
   workspaceLink.href=market;
@@ -103,10 +106,7 @@ async function show(user, selected='', go=false) {
     if(version!==adminAccessVersion)return;
     if(error)throw error;
     const actual=knownRole(data?.role);
-    const requested=actual;
-    if(actual)clearIntent();
-    accountNote.textContent=!actual&&requested?roles[7]:'';
-    const destination=marketFor(actual||requested);
+    const destination=marketFor(actual);
     workspaceLink.href=destination;
     if(go)location.assign(destination);
   } catch {
@@ -127,24 +127,38 @@ function loadSdk() {
 }
 
 
+toggle.addEventListener('click',()=>{if(!busy&&signupReady){setMode(!registration);email.focus();}});
+window.addEventListener('hashchange',()=>{if(!busy&&signupReady&&location.hash==='#registration'&&!form.hidden)setMode(true);});
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (!client || busy) return;
-  if (registration && [...password.value].length < 8) { tell(8, true); password.focus(); return; }
+  if (registration && [...password.value].length < 12) { tell(8, true); password.focus(); return; }
   const selected=registration?knownRole(new FormData(form).get('role')):'';
   if(registration&&!selected){roleInputs[0].focus();return;}
+  const name=nameInput.value.trim();
+  if(registration&&name.length<2){$('status').textContent=signupText[4];$('status').dataset.error='true';nameInput.focus();return;}
   const credentials = { email: email.value.trim(), password: password.value };
   setBusy(true); tell(14);
   let focusAfter = null;
   try {
+    if(registration){
+      const target=new URL('./employer-account.html',location.href);
+      target.searchParams.set('lang',lang);
+      const {data,error}=await client.auth.signUp({...credentials,options:{emailRedirectTo:target.href,data:{rh_signup_role:selected,rh_signup_name:name}}});
+      if(error)throw error;
+      if(data?.session){
+        await client.auth.signOut({scope:'local'});
+        $('status').textContent=signupText[5];$('status').dataset.error='true';
+        return;
+      }
+      setMode(false);tell(9);focusAfter=email;return;
+    }
     const { data,error }=await client.auth.signInWithPassword(credentials);
     if (error) {
       tell(error.status === 0 || error.status >= 500 ? 12 : 10, true);
       focusAfter = password;
     } else if (data.session?.user) {
-      tell(null); if(registration)rememberRole(selected); await show(data.session.user,selected,true); focusAfter = signout;
-    } else if (registration) {
-      rememberRole(selected); setMode(false); tell(9); focusAfter = email;
+      tell(null); await show(data.session.user,true); focusAfter = signout;
     } else {
       tell(12, true);
     }
@@ -163,7 +177,7 @@ signout.addEventListener('click', async () => {
   try {
     const { error } = await client.auth.signOut({ scope: 'local' });
     if (error) throw error;
-    clearIntent(); setMode(false); await show(null); tell(null); signedOut = true;
+    setMode(false); await show(null); tell(null); signedOut = true;
   } catch {
     tell(12, true);
   } finally {
@@ -198,8 +212,14 @@ async function start() {
   tell(14); setMode(false);setBusy(true);
   try {
     const config = await fetchAuthConfig();
-    if(config.mode!=='production'||config.supabaseUrl!=='https://osmfsofvjifkqnpjzehw.supabase.co')throw Error('Production config unavailable');
-    $('recover').hidden=!config.recoveryEnabled;
+    const configuredOrigin=config.accountOrigin;
+    const isStaging=config.mode==='staging'&&typeof configuredOrigin==='string'&&configuredOrigin===location.origin&&location.protocol==='https:'&&config.supabaseUrl!=='https://osmfsofvjifkqnpjzehw.supabase.co';
+    const isProduction=config.mode==='production'&&config.supabaseUrl==='https://osmfsofvjifkqnpjzehw.supabase.co';
+    if(!isProduction&&!isStaging)throw Error('Auth configuration unavailable');
+    // Keep signup and recovery off the GitHub Pages showcase, even if a flag is flipped.
+    const hostOk=(isStaging||configuredOrigin===location.origin)&&location.protocol==='https:'&&!location.hostname.endsWith('.github.io');
+    signupReady=hostOk&&config.signupEnabled===true;
+    recoveryReady=hostOk&&config.recoveryEnabled===true;
     const loopback = location.hostname === '127.0.0.1' && location.protocol === 'http:' && config.supabaseUrl === location.origin;
     if ((!loopback && !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.supabaseUrl || '')) ||
         !/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.publishableKey || '')) {
@@ -227,10 +247,11 @@ async function start() {
       if (event === 'SIGNED_OUT' && !form.hidden) return;
       if (event === 'SIGNED_OUT') { setMode(false); show(null); }
     });
+    setMode(!data.session&&location.hash==='#registration');
     tell(null);
     if(callbackFailed&&!data.session){$('status').textContent=callbackWords;$('status').dataset.error='true';}
   } catch {
-    client=null;show(null);retry.hidden=false;tell(12,true);
+    client=null;signupReady=false;recoveryReady=false;setMode(false);show(null);retry.hidden=false;tell(12,true);
   } finally {setBusy(false);if(!client)submit.disabled=true;}
 }
 start();
