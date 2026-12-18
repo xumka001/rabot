@@ -39,6 +39,21 @@ const roleInputs=[$('role-employer'),$('role-recruiter')];
 retry.textContent=({ru:'Повторить подключение',pl:'Połącz ponownie',en:'Retry connection',uk:'Повторити підключення',ro:'Reîncearcă conectarea'})[lang];
 const callbackWords=({ru:'Ссылка из письма устарела или уже использована. Если адрес подтверждён, войди с паролем.',pl:'Link z e-maila wygasł lub został już użyty. Jeśli adres jest potwierdzony, zaloguj się hasłem.',en:'The email link has expired or was already used. If your email is confirmed, sign in with your password.',uk:'Посилання з листа застаріло або вже було використане. Якщо адресу підтверджено, увійди з паролем.',ro:'Linkul din e-mail a expirat sau a fost deja folosit. Dacă adresa e confirmată, intră cu parola.'})[lang];
 
+const resend=$('resend-confirmation');
+const resendText={
+ ru:['Отправить письмо подтверждения ещё раз','Если адрес ещё не подтверждён, проверь почту и папку «Спам»: туда придёт новая ссылка. Если адрес уже подтверждён, войди с паролем.','Слишком много запросов. Подожди немного и попробуй снова.','Запроси новую ссылку по адресу, с которым регистрировался.'],
+ pl:['Wyślij ponownie e-mail potwierdzający','Jeśli adres nie jest jeszcze potwierdzony, sprawdź pocztę i spam. Jeśli adres jest już potwierdzony, zaloguj się hasłem.','Za dużo prób. Odczekaj chwilę i spróbuj ponownie.','Poproś o nowy link, używając adresu podanego przy rejestracji.'],
+ en:['Resend confirmation email','If the address still needs confirmation, check your inbox and spam for a new link. If already confirmed, sign in with your password.','Too many requests. Wait a little and try again.','Request a new link using the email you signed up with.'],
+ uk:['Надіслати лист підтвердження ще раз','Якщо адресу ще не підтверджено, перевір пошту й папку «Спам». Якщо адресу вже підтверджено, увійди з паролем.','Забагато запитів. Зачекай трохи й спробуй знову.','Запроси нове посилання на адресу, яку вказав під час реєстрації.'],
+ ro:['Retrimite e-mailul de confirmare','Dacă adresa nu este încă verificată, caută noul link în inbox și spam. Dacă este deja confirmată, intră cu parola.','Prea multe cereri. Așteaptă puțin și încearcă din nou.','Cere un link nou folosind adresa cu care te-ai înregistrat.']
+}[lang];
+resend.textContent=resendText[0];
+function confirmationUrl(){
+  const target=new URL('./employer-account.html',location.href);
+  target.searchParams.set('lang',lang);
+  return target.href;
+}
+
 document.documentElement.lang = lang;
 document.title = 'RecruitHub · ' + msg[0];
 ['heading','description','email-label','password-label'].forEach((id, i) => { $(id).textContent = msg[i]; });
@@ -75,12 +90,13 @@ function setMode(value) {
   submit.textContent = msg[value ? 5 : 4];
   toggle.textContent = msg[value ? 7 : 5];
   $('recover').hidden=value||!recoveryReady;
+  resend.hidden=value||!signupReady;
   password.autocomplete = value ? 'new-password' : 'current-password';
   password.value = '';
 }
 function setBusy(value) {
   busy = value;
-  for (const control of [email, password, submit, toggle, signout,...roleInputs]) control.disabled = value;
+  for (const control of [email, password, submit, toggle, resend, signout,...roleInputs]) control.disabled = value;
   nameInput.disabled=value||!registration;
   form.setAttribute('aria-busy', String(value));
 }
@@ -142,9 +158,7 @@ form.addEventListener('submit', async event => {
   let focusAfter = null;
   try {
     if(registration){
-      const target=new URL('./employer-account.html',location.href);
-      target.searchParams.set('lang',lang);
-      const {data,error}=await client.auth.signUp({...credentials,options:{emailRedirectTo:target.href,data:{rh_signup_role:selected,rh_signup_name:name}}});
+      const {data,error}=await client.auth.signUp({...credentials,options:{emailRedirectTo:confirmationUrl(),data:{rh_signup_role:selected,rh_signup_name:name}}});
       if(error)throw error;
       if(data?.session){
         await client.auth.signOut({scope:'local'});
@@ -170,6 +184,21 @@ form.addEventListener('submit', async event => {
     focusAfter?.focus();
   }
 });
+resend.addEventListener('click',async()=>{
+  if(!client||!signupReady||registration||busy||form.hidden)return;
+  if(!email.reportValidity()){email.focus();return;}
+  const address=email.value.trim();
+  setBusy(true);tell(14);
+  try{
+    const {error}=await client.auth.resend({type:'signup',email:address,options:{emailRedirectTo:confirmationUrl()}});
+    if(error&&(error.status===0||error.status>=500))throw error;
+    if(error?.status===429){$('status').textContent=resendText[2];$('status').dataset.error='true';return;}
+    // Do not distinguish a pending account from an unknown or confirmed address.
+    $('status').textContent=resendText[1];$('status').dataset.error='false';
+  }catch{tell(12,true);}
+  finally{setBusy(false);resend.focus();}
+});
+
 signout.addEventListener('click', async () => {
   if (!client || busy) return;
   setBusy(true); tell(14);
@@ -249,7 +278,7 @@ async function start() {
     });
     setMode(!data.session&&location.hash==='#registration');
     tell(null);
-    if(callbackFailed&&!data.session){$('status').textContent=callbackWords;$('status').dataset.error='true';}
+    if(callbackFailed&&!data.session){$('status').textContent=callbackWords+(signupReady?' '+resendText[3]:'');$('status').dataset.error='true';}
   } catch {
     client=null;signupReady=false;recoveryReady=false;setMode(false);show(null);retry.hidden=false;tell(12,true);
   } finally {setBusy(false);if(!client)submit.disabled=true;}
