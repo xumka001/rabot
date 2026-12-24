@@ -4,5 +4,6 @@
   "publishableKey": "sb_publishable_E0qnjtVqEr_4yWPASEQA7g_TSpVZoEa",
   "recoveryEnabled": false,
   "publicRegistrationEnabled": false,
-  "launchAccountDetailsEnabled": false
+  "launchAccountDetailsEnabled": false,
+  "liveAiEnabled": false
 }
