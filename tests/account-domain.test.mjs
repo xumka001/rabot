@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeNip,normalizePolishIban,normalizeDetails,latestStatus,isUuid} from '../account-domain.mjs';
+const prefix='123456780';
+const check=[6,5,7,2,3,4,5,6,7].reduce((n,w,i)=>n+w*Number(prefix[i]),0)%11;
+const nip=prefix+check;
+// Synthetic checksum-only fixture, not a real account or proof of ownership.
+const bban='000000000000000000000001';
+let rem=0;for(const digit of bban+'252100')rem=(rem*10+Number(digit))%97;
+const iban='PL'+String(98-rem).padStart(2,'0')+bban;
+test('valid NIP checksum',()=>assert.equal(normalizeNip(nip),nip));
+test('wrong NIP',()=>assert.throws(()=>normalizeNip(prefix+((check+1)%10))));
+test('repeated digits rejected',()=>assert.throws(()=>normalizeNip('1111111111')));
+test('synthetic IBAN checksum',()=>assert.equal(normalizePolishIban(iban),iban));
+test('wrong IBAN',()=>assert.throws(()=>normalizePolishIban(iban.slice(0,-1)+'2')));
+test('employer NIP isolated',()=>assert.equal(normalizeDetails({name:'Test firm',phone:'+48 123 456 789',nip},'employer').recruiter_nip,null));
+test('recruiter NIP validated',()=>assert.equal(normalizeDetails({name:'Test recruiter',nip},'recruiter').recruiter_nip,nip));
+test('admin cannot select regular details role',()=>assert.throws(()=>normalizeDetails({name:'Test'},'admin')));
+test('review does not carry over to edited version',()=>assert.equal(latestStatus({updated_at:'2'},[{details_updated_at:'1',status:'verified'}]),'none'));
+test('pending status recognized',()=>assert.equal(latestStatus({updated_at:'2'},[{details_updated_at:'2',status:'pending'}]),'pending'));
+test('UUID checked',()=>{assert.equal(isUuid('00000000-0000-0000-0000-000000000001'),true);assert.equal(isUuid('admin'),false)});

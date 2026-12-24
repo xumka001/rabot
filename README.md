@@ -16,3 +16,5 @@ All records are browser-local demo data. No real authentication, financial trans
 
 ## Launch preparation (draft)
 See [authentication launch gate](docs/launch-auth.md) for phase 1 implementation, backend prerequisites and test instructions. This branch does not enable public registration or payments.
+
+- [Phase 2: account settings and operations](docs/launch-accounts.md) — additive draft schema, profile review, admin separation, payout status and deployment gates.

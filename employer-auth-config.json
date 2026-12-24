@@ -3,5 +3,6 @@
   "supabaseUrl": "https://osmfsofvjifkqnpjzehw.supabase.co",
   "publishableKey": "sb_publishable_E0qnjtVqEr_4yWPASEQA7g_TSpVZoEa",
   "recoveryEnabled": false,
-  "publicRegistrationEnabled": false
+  "publicRegistrationEnabled": false,
+  "launchAccountDetailsEnabled": false
 }
