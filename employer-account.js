@@ -1,3 +1,4 @@
+import { canRegister, signUpAccount, roleIntent } from './auth-flow.mjs?v=1';
 const copy = {
 en: ['Employer account','Sign in to the same account on your phone and computer.','Email','Password','Sign in','Create an account','Sign out','Back to sign in','Use at least 8 characters.','Check your inbox, confirm your email and then sign in.','Check your email and password. If you just registered, confirm your email first.','Employer sign-in is not enabled on this version. Demo access is still available on the home page.','Could not connect. Please try again.','You’re signed in. Listings and payments are not connected to this account yet.','Working…'],
 ru: ['Аккаунт работодателя','Входи в один аккаунт с телефона и компьютера.','Электронная почта','Пароль','Войти','Создать аккаунт','Выйти','Вернуться ко входу','Используй не менее 8 символов.','Проверь почту, подтверди адрес и затем войди.','Проверь почту и пароль. Если только зарегистрировался, сначала подтверди адрес.','Вход работодателя пока не подключён. Демо доступно на главной.','Не удалось подключиться. Попробуй ещё раз.','Ты вошёл. Вакансии и оплата пока не подключены к этому аккаунту.','Подожди…'],
@@ -33,7 +34,10 @@ msg[0]=titles[lang];msg[1]={"ru":"Кабинет по приглашению. П
 const $ = id => document.getElementById(id);
 const form = $('account-form'), account = $('account'), email = $('email'), password = $('password');
 const submit = $('submit'), toggle = $('switch'), signout = $('signout');
-let client, registration = false, busy = false;
+let client, registration = false, busy = false, publicRegistration = false, recoveryEnabled = false;
+const invitedDescription=msg[1];
+const publicDescription={ru:'Создай аккаунт работодателя или рекрутера. Подтверди электронную почту перед входом.',pl:'Utwórz konto pracodawcy lub rekrutera. Potwierdź adres e-mail przed zalogowaniem.',en:'Create an employer or recruiter account. Confirm your email before signing in.',uk:'Створи обліковий запис роботодавця або рекрутера. Підтвердь електронну пошту перед входом.',ro:'Creează un cont de angajator sau recrutor. Confirmă adresa de e-mail înainte de conectare.'}[lang];
+msg[8]={ru:'Используй пароль от 12 до 128 символов.',pl:'Użyj hasła od 12 do 128 znaków.',en:'Use a password of 12 to 128 characters.',uk:'Використай пароль від 12 до 128 символів.',ro:'Folosește o parolă între 12 și 128 de caractere.'}[lang];
 const retry=$('retry');toggle.hidden=true;
 const roleInputs=[$('role-employer'),$('role-recruiter')];
 ['role-legend','role-employer-title','role-recruiter-title','role-employer-hint','role-recruiter-hint'].forEach((id,i)=>{$(id).textContent=roles[i];});
@@ -67,12 +71,15 @@ function tell(index, error = false) {
   $('status').dataset.error = String(error);
 }
 function setMode(value) {
-  registration = value;
+  registration = Boolean(value && publicRegistration);
+  value=registration;
   const picker=form.querySelector('.role-picker');picker.hidden=!value;
   for(const control of roleInputs)control.required=value;
   submit.textContent = msg[value ? 5 : 4];
   toggle.textContent = msg[value ? 7 : 5];
-  if(value)$('recover').hidden=true;
+  toggle.hidden=!publicRegistration;
+  $('recover').hidden=value||!recoveryEnabled;
+  $('description').textContent=publicRegistration?publicDescription:invitedDescription;
   password.autocomplete = value ? 'new-password' : 'current-password';
   password.value = '';
 }
@@ -103,7 +110,7 @@ async function show(user, selected='', go=false) {
     if(version!==adminAccessVersion)return;
     if(error)throw error;
     const actual=knownRole(data?.role);
-    const requested=actual;
+    const requested=actual||roleIntent(user?.user_metadata?.rh_role_intent)||rememberedRole();
     if(actual)clearIntent();
     accountNote.textContent=!actual&&requested?roles[7]:'';
     const destination=marketFor(actual||requested);
@@ -130,21 +137,26 @@ function loadSdk() {
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (!client || busy) return;
-  if (registration && [...password.value].length < 8) { tell(8, true); password.focus(); return; }
+  if (registration && ([...password.value].length < 12 || [...password.value].length > 128)) { tell(8, true); password.focus(); return; }
   const selected=registration?knownRole(new FormData(form).get('role')):'';
   if(registration&&!selected){roleInputs[0].focus();return;}
   const credentials = { email: email.value.trim(), password: password.value };
   setBusy(true); tell(14);
   let focusAfter = null;
   try {
+    if(registration){
+      if(!publicRegistration)return;
+      const redirect=new URL('./employer-account.html?lang='+encodeURIComponent(lang),location.href).href;
+      const {error}=await signUpAccount(client,credentials,selected,redirect);
+      if(error){tell(12,true);focusAfter=email;return;}
+      rememberRole(selected);setMode(false);tell(9);focusAfter=email;return;
+    }
     const { data,error }=await client.auth.signInWithPassword(credentials);
     if (error) {
       tell(error.status === 0 || error.status >= 500 ? 12 : 10, true);
       focusAfter = password;
     } else if (data.session?.user) {
-      tell(null); if(registration)rememberRole(selected); await show(data.session.user,selected,true); focusAfter = signout;
-    } else if (registration) {
-      rememberRole(selected); setMode(false); tell(9); focusAfter = email;
+      tell(null); await show(data.session.user,selected,true); focusAfter = signout;
     } else {
       tell(12, true);
     }
@@ -156,6 +168,8 @@ form.addEventListener('submit', async event => {
     focusAfter?.focus();
   }
 });
+toggle.addEventListener('click',()=>{if(!busy&&publicRegistration){setMode(!registration);tell(null);email.focus();}});
+window.addEventListener('hashchange',()=>{if(!busy&&!account.hidden)return;if(!busy&&publicRegistration&&location.hash==='#registration'){setMode(true);tell(null);}});
 signout.addEventListener('click', async () => {
   if (!client || busy) return;
   setBusy(true); tell(14);
@@ -199,7 +213,8 @@ async function start() {
   try {
     const config = await fetchAuthConfig();
     if(config.mode!=='production'||config.supabaseUrl!=='https://osmfsofvjifkqnpjzehw.supabase.co')throw Error('Production config unavailable');
-    $('recover').hidden=!config.recoveryEnabled;
+    publicRegistration=canRegister(config);recoveryEnabled=config.recoveryEnabled===true;
+    setMode(publicRegistration&&location.hash==='#registration');
     const loopback = location.hostname === '127.0.0.1' && location.protocol === 'http:' && config.supabaseUrl === location.origin;
     if ((!loopback && !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.supabaseUrl || '')) ||
         !/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.publishableKey || '')) {
