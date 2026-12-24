@@ -2,5 +2,6 @@
   "mode": "production",
   "supabaseUrl": "https://osmfsofvjifkqnpjzehw.supabase.co",
   "publishableKey": "sb_publishable_E0qnjtVqEr_4yWPASEQA7g_TSpVZoEa",
-  "recoveryEnabled": false
+  "recoveryEnabled": false,
+  "publicRegistrationEnabled": false
 }
