@@ -1,54 +1,38 @@
-# Phase 2 — account settings and operations (draft)
+# Phase 2 — account settings and operations
 
-## Included
-- Account settings UI in all five existing site languages. Employing companies keep
-  their existing company/NIP form in the employer workspace; recruiter NIP is
-  optional, contact details are private by default.
-- NIP and Polish IBAN checksum checks. A checksum is NOT verification of ownership,
-  a bank account's existence, or a company's registration.
-- User-submitted review of the saved profile version. Changing the profile means
-  the new version is unreviewed. This is profile review, not company/KYC clearance;
-  the reviewer must verify the supporting information manually.
-- Separate operations page for the server-recognized owner and delegated admins.
-  Delegated admins may review profiles only, not grant roles, change payments,
-  or access existing jobs/referrals. Owner can add/revoke an admin by existing UUID.
-- Additive draft SQL for owner-controlled admin roles, account details, review
-  history, and read-only masked payout status. No public raw IBAN or payment token.
-- Payout status can be written only by trusted server infrastructure when a real
-  provider is integrated; no balances or fake payment actions.
-- 11 domain unit checks (checksum, role restrictions, versioned review) passed
-  in an isolated JS runtime. Browser and SQL integration tests are pending.
+## Actual production database (2026-12-26)
+Applied additive migrations (tracked under database/applied/):
+- 20261226180936 — account details, review history, owner-controlled delegated admins, masked payout status.
+- 20261226181114 — verified-email profile onboarding with server-side role restrictions.
+- 20261226181229 — private identity status, writable only by trusted service infrastructure.
 
-## Deployment gate (NOT done)
-The existing Supabase project reports ACTIVE_HEALTHY in the project listing but
-connections to its database reject credentials (28P01). The SQL below has NOT
-been applied. The branch does not enable launchAccountDetailsEnabled, public
-signup, password reset, publication, or payment collection.
+Rollback integration tests against real PostgreSQL verified role isolation, immutable roles,
+cross-account read denial, inability to self-verify or assign admin, owner delegation/removal,
+review access, confirmed-email requirement, and private identity status. Synthetic data was rolled
+back. Security Advisor reported seven pre-existing informational findings for intentionally
+denied private admin tables, no new warnings/errors. These tests are not full end-to-end live
+user session or browser tests.
 
-1. Restore actual database access. Inspect existing schema, RLS and function
-   definitions with database/launch-preflight.sql. In particular prove that
-   rh_owner_access() is server-controlled and only the real owner can pass it.
-   Confirm rh_profiles.id is the Supabase auth user ID and the role cannot be
-   modified by user metadata.
-2. Review database/draft-account-settings.sql on a separate development database.
-   It intentionally creates new tables (no DROP or replacement of existing
-   application tables). Resolve naming collisions and inspect Data API grants.
-   Do not apply a draft if the underlying role checks are not trustworthy.
-3. Before opening the feature, run Security Advisor and role-isolation tests with
-   ordinary employers and recruiters from separate accounts, owner and
-   non-owner admin, anonymous session and revoked admin. Verify each:
-   - only own account detail insert/update; no employer recruiter-NIP spoofing;
-   - cross-account reads denied unless an admin reviews the exact pending version;
-   - ordinary users cannot set reviewed status, assign admins or change payout
-     status; reviewer cannot verify own or an outdated profile;
-   - verified status applies only to exact stored version; revoke access takes
-     effect without reloading token; no financial data is returned to another user;
-   - review history/access matches the privacy/retention policy.
-4. Verify account and operations screens visually at 320, 390, 768 and desktop.
-   Test read/write, errors, empty states, permissions and concurrent profile edits.
-5. Apply reviewed migration through Supabase tooling, verify it, and only then
-   enable launchAccountDetailsEnabled. Keep payment features off until provider
-   onboarding, company/regulatory review, webhooks, ledger and payout flow are
-   approved and tested. Use provider-hosted IBAN collection, never browser
-   storage or direct public database input. For registration and recovery see
-   docs/launch-auth.md. Do not merge as a commercial launch before verification.
+## Included in branch
+- Five-language account settings: contact name, optional phone and recruiter NIP.
+- Company/NIP data stays in the existing employer workspace; owner-only company review uses
+  existing server RPCs, a reason and the exact submission ID. Company registration must be
+  checked manually, not inferred from a valid checksum.
+- Review status is scoped to the saved profile version. Profile review, company verification,
+  identity verification and payout verification remain separate.
+- Identity status and payout status display only data returned by the real protected database.
+  These provider-hosted flows are not active. No raw passport or bank account upload.
+- Separate operations page for owner and delegated profile-review administrators. Delegated
+  administrators cannot grant others access or access owner-only company decisions.
+- NIP and Polish IBAN checksum domain checks, not proof of registry or bank ownership.
+
+## Release gate
+The branch remains a draft; no new frontend is published until visual and authenticated
+end-to-end testing succeeds. Keep public signup, recovery, account settings and provider
+features disabled in client config until corresponding tests and backend setup pass. A confirmed
+real owner account must be assigned in the private owner singleton; never use email metadata
+or the GitHub handle as application authorization. Verify mobile/desktop, two separate tenants,
+company review, stale data races, revoked admin and access protections in actual sessions.
+Review retention and privacy policy. Before payments, paid Premium, IBAN and passport onboarding
+require an approved provider, legal/security review and tested signed webhooks. See launch-auth.md
+and launch-email.md.

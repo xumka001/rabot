@@ -1,9 +1,6 @@
 # RecruitHub — authentication launch gate
 
-This branch is **not deployed**. Production remains invitation-only. The existing
-Supabase database is not being replaced. On 2026-12-24 the Supabase connector
-reported a hibernated project and PostgreSQL authentication errors, so no schema
-change has been applied and no live authentication test has passed.
+This branch is **not deployed**. On 2026-12-26 database access was restored and account/profile/identity migrations were applied and tested in rollback transactions. Public registration/recovery remain feature-gated. Actual user invitation, email delivery, authenticated browser tests and owner assignment are pending.
 
 ## Phase 1 — implemented in this branch
 
@@ -18,13 +15,11 @@ change has been applied and no live authentication test has passed.
 
 ## Deployment prerequisites — do not skip
 
-1. Restore access to RecruitHub Production, inspect database tables, policies,
-   grants, admin and owner RPC definitions. Run database/launch-preflight.sql
-   read-only and Supabase Security Advisor. Confirm RLS on all exposed tables.
+1. DONE: production database access restored and schema/RLS/owner RPCs inspected; applied migrations recorded in database/applied/. Security Advisor checked. Actual authenticated browser testing is pending.
 2. Keep public signup disabled server-side until role and onboarding policies
    prevent any elevation to owner/admin and prevent cross-account access. Confirm
    email verification required and minimum password length 12 on the server.
-3. Configure company SMTP, email confirmation, allowed redirect URLs for
+3. See docs/launch-email.md for prepared templates. Configure company SMTP, email confirmation, allowed redirect URLs for
    employer-account.html and reset-password.html on the final HTTPS domain.
    Use standard confirmation email links for signup; configure the recovery email
    template with a direct HTTPS link to reset-password.html?token_hash={{ .TokenHash }}
@@ -64,5 +59,5 @@ profiles and role checks. Add only missing relations, with server checks and RLS
 node --test tests/auth-flow.test.mjs
 ```
 
-Manual integration tests are pending live DB access. Do not merge this draft as
+Real database authorization tests passed in rolled-back transactions. Email delivery and manual authenticated browser tests are pending. Do not merge this draft as
 a commercial launch.

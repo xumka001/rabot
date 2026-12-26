@@ -47,13 +47,43 @@ $('grantForm').addEventListener('submit',async e=>{
  catch{status('Не удалось назначить администратора. Проверьте UUID.',true)}finally{busy=false}
 });
 $('refresh').addEventListener('click',async()=>{if(busy)return;busy=true;try{await loadQueue();await loadAdmins();status('')}catch{status('Не удалось обновить список.',true)}finally{busy=false}});
+let companyOffset=0;
+async function loadCompanies(){
+ if(!owner)return;
+ const rows=must(await api.rpc('rh_admin_accounts',{p_limit:50,p_offset:companyOffset}));
+ if(!Array.isArray(rows))throw Error('accounts');
+ const target=$('companyQueue');target.replaceChildren();
+ const submitted=rows.filter(r=>r.company_submission_id&&r.company_nip);
+ if(!submitted.length)target.append(el('p','На этой странице нет поданных данных компании.'));
+ for(const r of submitted){
+  const card=el('article','','review');card.append(el('h3',r.company_name||r.display_name),el('p','NIP: '+r.company_nip),el('p',({pending:'Ожидает проверки',verified:'Проверена',rejected:'Отклонена'}[r.verification_status]||'Не проверена'),'muted'));
+  if(r.verification_note)card.append(el('p','Последнее решение: '+r.verification_note,'muted'));
+  if(r.account_id===user.id){card.append(el('p','Собственную компанию проверить здесь нельзя.'));target.append(card);continue}
+  if(r.verification_status==='pending'){
+   const label=el('label','Основание решения'), reason=document.createElement('textarea');reason.rows=3;reason.maxLength=500;reason.minLength=4;reason.required=true;label.append(reason);card.append(label);
+   const actions=el('div','','actions');
+   for(const [next,caption] of [['verified','Подтвердить компанию'],['rejected','Отклонить']])actions.append(button(caption,async()=>{
+    if(busy||!owner)return;
+    const why=reason.value.trim();if(why.length<4||why.length>500){status('Укажите основание решения (4–500 символов).',true);reason.focus();return}
+    if(!window.confirm('Сохранить решение по этой версии данных компании?'))return;
+    busy=true;try{must(await api.rpc('rh_admin_set_employer_verification',{p_employer_id:r.account_id,p_status:next,p_reason:why,p_expected_submission_id:r.company_submission_id}));await loadCompanies();status('Решение сохранено.')}
+    catch{status('Не удалось сохранить решение. Возможно, компания обновила данные.',true)}finally{busy=false}
+   },next==='rejected'));
+   card.append(actions);
+  }
+  target.append(card);
+ }
+ $('companyPrev').disabled=companyOffset===0;$('companyNext').disabled=rows.length<50;
+}
+async function companyPage(delta){if(busy||!owner)return;const previous=companyOffset;companyOffset=Math.max(0,companyOffset+delta);busy=true;try{await loadCompanies();status('')}catch{companyOffset=previous;status('Не удалось загрузить список компаний.',true)}finally{busy=false}}
+$('companyRefresh').addEventListener('click',()=>companyPage(0));$('companyPrev').addEventListener('click',()=>companyPage(-50));$('companyNext').addEventListener('click',()=>companyPage(50));
 async function start(){
  try{
   const c=await connect();if(!c.enabled){status('Новые инструменты управления пока недоступны.');return}if(!c.user){status('Войдите в аккаунт.');return}api=c.api;user=c.user;
   onSignOut(api,()=>location.replace('./employer-account.html?lang=ru'));
   const allowed=must(await api.rpc('rh_launch_admin_access'));if(allowed!==true){status('Доступ запрещён.',true);return}
-  owner=must(await api.rpc('rh_owner_access'))===true;$('heading').textContent=owner?'Кабинет владельца RecruitHub':'Кабинет администратора';$('owner').hidden=!owner;$('legacyAdmin').hidden=!owner;
-  await loadQueue();await loadAdmins();$('ops').hidden=false;
+  owner=must(await api.rpc('rh_owner_access'))===true;$('heading').textContent=owner?'Кабинет владельца RecruitHub':'Кабинет администратора';$('owner').hidden=!owner;$('companyPanel').hidden=!owner;$('legacyAdmin').hidden=!owner;
+  await loadQueue();await loadAdmins();await loadCompanies();$('ops').hidden=false;
  }catch{status('Не удалось подключиться к панели управления.',true)}
 }
 start();

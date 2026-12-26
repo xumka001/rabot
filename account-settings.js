@@ -9,6 +9,8 @@ ro:['Setări cont','Profil și verificarea datelor','Contul meu','Profil','Numel
 const l=new URLSearchParams(location.search).get('lang'),lang=Object.hasOwn(copy,l)?l:'ru',w=copy[lang],$=id=>document.getElementById(id);
 document.documentElement.lang=lang;document.title='RecruitHub · '+w[0];['heading','subtitle','back','profileTitle','contactLabel','phoneLabel','nipLabel','companyLink','save','checkTitle','submitReview','payTitle'].forEach((id,i)=>{$(id).textContent=w[i]});
 $('back').href='./employer-account.html?lang='+lang;$('companyLink').href='./market.html?role=employer&lang='+lang;$('companyNote').textContent=w[26];$('payNote').textContent=w[25];
+const identityCopy={"ru":["Проверка личности","Не начата","На проверке","Личность подтверждена","Нужны дополнительные данные","Не подтверждена","Срок проверки истёк","Проверка документов через защищённого провайдера ещё не подключена. Не отправляйте паспорт или его фото в чат либо по почте."],"pl":["Weryfikacja tożsamości","Nie rozpoczęto","W weryfikacji","Tożsamość potwierdzona","Potrzebne dodatkowe dane","Niepotwierdzona","Weryfikacja wygasła","Weryfikacja dokumentów u bezpiecznego dostawcy nie jest jeszcze dostępna. Nie przesyłaj paszportu ani jego zdjęcia przez czat lub e-mail."],"en":["Identity verification","Not started","In review","Identity verified","More information needed","Not verified","Expired","Secure identity-provider onboarding is not available yet. Do not send your passport or its photo by chat or email."],"uk":["Перевірка особи","Не розпочато","На перевірці","Особу підтверджено","Потрібні додаткові дані","Не підтверджено","Термін перевірки минув","Захищена перевірка документів ще недоступна. Не надсилайте паспорт або його фото в чаті чи поштою."],"ro":["Verificarea identității","Neîncepută","În verificare","Identitate confirmată","Sunt necesare date suplimentare","Neconfirmată","Expirată","Verificarea documentelor printr-un furnizor securizat nu este încă disponibilă. Nu trimite pașaportul sau fotografia acestuia prin chat ori e-mail."]};
+const idw=identityCopy[lang];$('identityTitle').textContent=idw[0];$('identityNote').textContent=idw[7];
 let api,user,role,details,reviewRows=[],busy=false;
 function status(i,error=false){$('status').textContent=i==null?'':w[i];$('status').dataset.error=String(error)}
 function controls(){const s=latestStatus(details,reviewRows);$('checkBadge').textContent=w[{none:20,pending:21,verified:22,rejected:23}[s]];$('checkNote').textContent=w[24];$('submitReview').disabled=busy||!details||s!=='none';$('save').disabled=busy}
@@ -24,6 +26,8 @@ async function start(){
   $('contact').value=details?.contact_name||profile.display_name||'';$('phone').value=details?.phone||'';$('nip').value=details?.recruiter_nip||'';
   $('nipArea').hidden=role!=='recruiter';$('companyArea').hidden=role!=='employer';$('role').textContent=w[role==='employer'?12:13];
   await loadReviews();
+  const identity=must(await api.from('rh_launch_identity_status').select('state').eq('user_id',user.id).maybeSingle());
+  $('identityBadge').textContent=idw[({pending:2,verified:3,needs_input:4,rejected:5,expired:6}[identity?.state]??1)];
   const payout=must(await api.from('rh_launch_payout_status').select('state,iban_last4').eq('user_id',user.id).maybeSingle());
   $('payState').textContent=payout?w[{verified:27,pending:28,restricted:29}[payout.state]]+(payout.iban_last4?' · •••• '+payout.iban_last4:''):'';
   $('workspace').hidden=false;
