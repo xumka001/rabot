@@ -23,7 +23,7 @@
 .account-page #mobilepanel>button:not([data-duplicate]),.account-page #mobilepanel>a{display:flex;align-items:center;width:100%;min-height:44px!important;padding:8px 11px!important;margin:0!important;border:0!important;border-radius:8px!important;background:transparent!important;color:#e3effb!important;font:inherit;font-weight:600;text-decoration:none;text-align:left;box-shadow:none!important}
 .account-page #mobilepanel>button:not([data-duplicate]):hover,.account-page #mobilepanel>a:hover{background:#243a4e!important}
 </style><script src="./section-nav.js?v=1" defer></script>
-  <script type="module" src="./employer-account.js?v=15"></script>
+  <script type="module" src="./employer-account.js?v=17"></script>
 </head>
 <body class="entry-page section-page account-page" data-release="2026-12-16-compact-profile-menu"><header><div class="logo" data-dest="./" tabindex="0" role="link"><span class="mark brand-symbol" aria-hidden="true"><svg viewBox="0 0 36 36" width="36" height="36" fill="none"><path d="M7 29V10l7-4v12l8-5V7l7-4v19l-7 4V14l-8 5v10" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>Recruit<span class="blue">Hub</span></div><div class="header-links" id="headerlinks"><a href="./#catalog">Вакансии</a><a href="./#how">Как это работает</a><a href="./premium.html">Premium</a><a href="./ai.html">RecruitHub AI</a></div><nav id="nav"><div class="language-switch"><svg class="language-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg><span>RU</span><svg class="language-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg><select aria-label="Language" id="home-language"><option value="ru" selected="">Русский</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="ro">Română</option><option value="en">English</option></select></div><button class="ghost auth-nav" data-dest="./employer-account.html?lang=ru" type="button">Войти</button><button class="primary auth-nav" data-dest="./employer-account.html?lang=ru#registration" type="button">Регистрация</button><button class="menu-toggle" aria-label="Меню" aria-expanded="false" data-menu="" aria-controls="mobilepanel" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></nav></header><div id="mobilepanel" class="mobile-panel" hidden=""><button data-duplicate hidden data-dest="./ai.html" type="button">RecruitHub AI</button><button data-duplicate hidden data-dest="./premium.html" type="button">Premium</button><button data-dest="./#catalog" type="button">Вакансии</button><button data-dest="./#how" type="button">Как это работает</button><button data-duplicate hidden class="primary" data-dest="./employer-account.html?lang=ru" type="button">Войти в аккаунт</button><button data-duplicate hidden class="ghost" data-dest="./employer-account.html?lang=ru#registration" type="button">Создать аккаунт</button><a data-ui="helpLink" href="./ai.html">Помощь со входом</a></div><main id="app" class="auth-layout"><section class="card auth-panel" aria-labelledby="heading">
       <div class="eyebrow" data-ui="accountTitle">Личный кабинет</div><h1 id="heading">RecruitHub account</h1>
@@ -41,7 +41,7 @@
         <label for="email" id="email-label">Email</label>
         <input id="email" type="email" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false">
         <label for="password" id="password-label">Password</label>
-        <input id="password" type="password" required autocomplete="current-password">
+        <input id="password" type="password" maxlength="128" required autocomplete="current-password">
         <button id="submit" class="primary" type="submit">Sign in</button>
         <button id="switch" hidden class="secondary" type="button">Create an account</button>
         <a id="recover" hidden class="recovery-link" href="./reset-password.html">Forgot your password?</a>
@@ -51,7 +51,7 @@
         <p id="account-note"></p>
         <a class="primary workspace-link" id="workspace-link" href="./market.html">Open workspace</a>
         <div id="owner-modes" hidden><p id="owner-modes-title"></p><nav aria-labelledby="owner-modes-title"><a class="workspace-link" href="./market.html?role=employer">Employer</a><a class="workspace-link" href="./market.html?role=recruiter">Recruiter</a><a class="workspace-link" href="./admin.html">Administrator</a></nav></div>
-        <button id="signout" class="secondary" type="button">Sign out</button>
+        <a class="secondary workspace-link" id="settings-link" href="./account-settings.html" hidden>Account settings</a><a class="secondary workspace-link" id="operations-link" href="./operations.html" hidden>Operations</a><button id="signout" class="secondary" type="button">Sign out</button>
       </div>
       <a id="recruiter-entry" hidden class="recovery-link role-entry" href="./market.html?role=recruiter">Recruiter workspace</a>
       <noscript>JavaScript is required to sign in.</noscript>

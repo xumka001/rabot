@@ -90,6 +90,8 @@ const recruiterUrl=employerUrl+'&role=recruiter';
 const recruiterDemoUrl=recruiterUrl+'&demo=1';
 const authUrl=accountUrl+(preferredRole?'&role='+preferredRole:'');
 const accountHome=$('account-home');
+const settingsHome=$('settings-home');let launchDetails=false;
+if(settingsHome){settingsHome.href='./account-settings.html?lang='+encodeURIComponent(lang);settingsHome.textContent={ru:'Настройки',pl:'Ustawienia',en:'Settings',uk:'Налаштування',ro:'Setări'}[lang];}
 const accountLabels=({ru:['Аккаунт','Войти как рекрутер','Изменить выбор'],pl:['Konto','Zaloguj się jako rekruter','Zmień wybór'],en:['Account','Sign in as a recruiter','Change selection'],uk:['Акаунт','Увійти як рекрутер','Змінити вибір'],ro:['Cont','Conectează-te ca recrutor','Schimbă alegerea']})[lang];
 if(accountHome){accountHome.href=accountUrl;accountHome.textContent=accountLabels[0];}
 const brandLink=document.querySelector('.top .brand');
@@ -213,7 +215,7 @@ async function loadClient(){
  let c;
  try{
   const r=await fetch('./employer-auth-config.json',{cache:'no-store',signal:controller.signal});
-  if(!r.ok)throw Error('config unavailable');c=await r.json();if(c.mode!=='production'||c.supabaseUrl!=='https://osmfsofvjifkqnpjzehw.supabase.co')throw Error('Production config unavailable');
+  if(!r.ok)throw Error('config unavailable');c=await r.json();launchDetails=c.launchAccountDetailsEnabled===true;if(c.mode!=='production'||c.supabaseUrl!=='https://osmfsofvjifkqnpjzehw.supabase.co')throw Error('Production config unavailable');
  }finally{clearTimeout(timer);}
  const local=location.hostname==='127.0.0.1'&&location.protocol==='http:'&&c.supabaseUrl===location.origin;
  if((!local&&!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.supabaseUrl||''))||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(c.publishableKey||''))throw Error('invalid config');
@@ -221,7 +223,7 @@ async function loadClient(){
 }
 function showSignIn(){
  user=null;profile=null;company=null;rows=[];favorites.clear();if($('dialog').open)$('dialog').close();
- $('logout').hidden=true;$('app').classList.remove('recruiter-view');if(accountHome)accountHome.hidden=true;$('app').innerHTML='<section class="panel onboard"><h1>'+esc(T.auth)+'</h1><div class="actions">'+makeLink(authUrl,T.signIn)+'</div></section>';
+ $('logout').hidden=true;$('app').classList.remove('recruiter-view');if(accountHome)accountHome.hidden=true;if(settingsHome)settingsHome.hidden=true;$('app').innerHTML='<section class="panel onboard"><h1>'+esc(T.auth)+'</h1><div class="actions">'+makeLink(authUrl,T.signIn)+'</div></section>';
 }
 function roleScreen(){
  const choice=preferredRole?'<div class="wide onboarding-role"><strong>'+esc(T[preferredRole])+'</strong>'+makeLink(employerUrl,accountLabels[2],'link secondary')+
@@ -520,7 +522,7 @@ async function start(){
    if(!session){showSignIn();status('');return;}
    user=must(await client.auth.getUser()).user;
    if(!user){showSignIn();status('');return;}
-   $('logout').hidden=false;if(accountHome)accountHome.hidden=false;
+   $('logout').hidden=false;if(accountHome)accountHome.hidden=false;if(settingsHome)settingsHome.hidden=!launchDetails;
    client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){showSignIn();status('');}});
    profile=must(await client.from('rh_profiles').select('id,role,display_name').eq('id',user.id).maybeSingle());
    let owner=false;

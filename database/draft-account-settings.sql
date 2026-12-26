@@ -1,0 +1,2 @@
+-- Superseded by database/applied/20261226180936_recruithub_account_settings_review_and_admin_roles.sql.
+-- Already applied to production. Do not execute again.
